@@ -89,7 +89,7 @@ const game = {
 };
 
 const HELP = {
-  random: 'A random answer from the original list. Type guesses with your keyboard or the one below.',
+  random: 'A random answer from all the answers, the original list and the ones the NYT added later. Type guesses with your keyboard or the one below.',
   today: 'The answer the original schedule set for today. The NYT now picks its own answers, so this may not match the NYT game.',
   number: 'Replay any puzzle in the original schedule by its number.',
   date: 'Replay the puzzle the original schedule set for a date.',
