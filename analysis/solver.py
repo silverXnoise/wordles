@@ -12,6 +12,13 @@ Heuristics
                cost curve h(n) for "how many more guesses to finish a group of
                n answers". This is closest to how the NYT WordleBot describes
                itself ("which guess gets you to the answer in the fewest steps").
+``information`` 3Blue1Brown's second solver (Sanderson 2022): weigh the chance
+               the guess is the answer against the uncertainty it leaves,
+               p + (1 - p)·(1 + h(2^(H0 - H1))), where H0 - H1 is the expected
+               uncertainty (bits) after the guess. It turns bits back into
+               guesses with the same h(n), but only looks at the average
+               uncertainty, not at each group, so it is a coarser cousin of
+               ``steps``.
 """
 
 from __future__ import annotations
@@ -36,6 +43,16 @@ def cost_curve(n, a: float, b: float = 0.0):
     out = np.where(n <= 1, 1.0, out)
     out = np.where(n == 2, 1.5, out)
     return out
+
+
+def cost_continuous(n, a: float, b: float):
+    """h(n) for a real-valued n >= 1 (n = 2**bits), joined smoothly to h(1)=1, h(2)=1.5."""
+    n = np.maximum(np.asarray(n, dtype=np.float64), 1.0)
+    l = np.log(n)
+    if b < 0:  # the fitted curve peaks at ln n = -a / 2b; stay flat after that, like cost_table
+        l = np.minimum(l, -a / (2 * b))
+    big = np.maximum(1.5, 1.0 + a * l + b * l**2)
+    return np.where(n < 2, 1.0 + 0.5 * (n - 1.0), big)
 
 
 def cost_table(n_max: int, a: float, b: float) -> np.ndarray:
@@ -77,6 +94,13 @@ class Solver:
             with np.errstate(divide="ignore", invalid="ignore"):
                 h = -np.nansum(np.where(p > 0, p * np.log2(p), 0.0), axis=1)
             return -h
+        if heuristic == "information":
+            p = counts / n
+            with np.errstate(divide="ignore", invalid="ignore"):
+                h1 = -np.where(p > 0, p * np.log2(p), 0.0).sum(axis=1)
+            solve = counts[:, ALL_GREEN] / n
+            left_bits = np.maximum(np.log2(n) - h1, 0.0)
+            return solve + (1.0 - solve) * (1.0 + cost_continuous(2.0**left_bits, self.cost_a, self.cost_b))
         if heuristic == "steps":
             c = counts.copy()
             solved = c[:, ALL_GREEN].copy()
@@ -179,4 +203,4 @@ def entropy_bits(counts: np.ndarray, n: int) -> float:
     return float(-(p * np.log2(p)).sum())
 
 
-__all__ = ["Solver", "summarize", "fit_cost", "cost_curve", "cost_table", "entropy_bits", "math"]
+__all__ = ["Solver", "summarize", "fit_cost", "cost_curve", "cost_continuous", "cost_table", "entropy_bits", "math"]

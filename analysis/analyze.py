@@ -13,6 +13,9 @@ site/public/data/openers.json    opening-guess scores for every accepted word
 site/public/data/strategies.json solver simulations and per-answer difficulty
 site/public/data/galaxy.json     3D layout of every valid word
 analysis/REPORT.md               a written summary of the findings
+
+The information-theory figures (bits, two-step openers, redundancy, luck in
+bits) follow the methods in docs/entropy.md and analysis/information.py.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
+import information as info
 from solver import Solver, cost_table, fit_cost, summarize
 from wordle import ALL_GREEN, EPOCH, N_PATTERNS, ROOT, encode, full_matrix, load_lists, puzzle_date, scheduled_count
 
@@ -42,6 +46,16 @@ FAMOUS_OPENERS = [
     "raise", "arise", "stare", "irate", "adieu", "audio", "ouija", "later", "tares", "least",
     "house", "train", "great", "media", "pious", "fuzzy", "mamma", "qajaq", "xylyl", "jazzy",
 ]
+# Benchmarks quoted on the site and in docs/entropy.md. Not computed here.
+BENCHMARKS = [
+    {"label": "Players worldwide (shared on Twitter)", "mean": 3.919, "kind": "human",
+     "source": "WordTips analysis of about 140,000 shared scores, reported by Forbes (M. Gardner, 5 March 2022)"},
+    {"label": "Players in Sweden, the best country", "mean": 3.72, "kind": "human",
+     "source": "WordTips via Forbes (5 March 2022)"},
+    {"label": "Perfect play from SALET (old 2,315-word list)", "mean": 3.421, "kind": "optimal",
+     "source": "Bertsimas and Paskov, \"An Exact Solution to Wordle\", Operations Research; also A. Selby (7,920 guesses in total)"},
+]
+TWO_STEP_CANDIDATES = 50  # openers with the most first-guess bits to look two guesses ahead from
 
 
 def log(msg: str) -> None:
@@ -320,6 +334,41 @@ def pattern_distribution(M: np.ndarray, gi: int) -> list[list]:
     return [[int(p), int(c[p])] for p in np.argsort(-c) if c[p] > 0]
 
 
+def paper_examples(M: np.ndarray, words: list[str], widx: dict, nA: int) -> dict:
+    """The worked examples in Abbasian's paper, recomputed on the current lists."""
+    from wordle import pattern_to_str, score, str_to_pattern
+
+    out = {}
+    if "crane" in widx and "hurry" in widx:
+        p = score("crane", "hurry")
+        left = int((M[widx["crane"], :nA] == p).sum())
+        out["craneHurry"] = {"pattern": pattern_to_str(p), "before": nA, "after": left,
+                             "bits": info.information_gained(nA, left), "paper": {"before": 2315, "after": 90, "bits": 4.68}}
+    if "crane" in widx:
+        p = str_to_pattern("-YYY-")
+        grp = np.flatnonzero(M[widx["crane"], :nA] == p)
+        if len(grp) > 1:
+            h = info.guess_entropies(M, grp)
+            best = np.flatnonzero(np.isclose(h, h.max()))
+            out["craneRayon"] = {"pattern": "-YYY-", "answers": [words[i] for i in grp], "bestBits": float(h.max()),
+                                 "bestWords": [words[i] for i in best[:12]], "nBest": int(len(best)),
+                                 "rayonBits": float(h[widx["rayon"]]) if "rayon" in widx else None}
+    return out
+
+
+def rounded(x, n: int = 4):
+    """Round floats (including numpy scalars) inside nested data for JSON."""
+    if isinstance(x, dict):
+        return {k: rounded(v, n) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [rounded(v, n) for v in x]
+    if isinstance(x, (float, np.floating)):
+        return round(float(x), n)
+    if isinstance(x, np.integer):
+        return int(x)
+    return x
+
+
 # ---------------------------------------------------------------- the galaxy
 def galaxy(words: list[str]) -> list[list[float]]:
     codes = encode(words)
@@ -400,11 +449,30 @@ def main() -> None:
         "distributions": {w: pattern_distribution(M, widx[w]) for w in ["salet", "crane", "adieu", "fuzzy"] if w in widx},
     }
 
+    # ---- information theory (docs/entropy.md)
+    log("information: lists, paper examples, two-step openers")
+    all_answers = np.arange(nA)
+    information = info.list_information(answers, guesses)
+    information["costInBits"] = info.cost_in_bits(solver.cost_a, solver.cost_b)
+    information["benchmarks"] = BENCHMARKS
+    information["paperExamples"] = paper_examples(M, words, widx, nA)
+    cands = [int(i) for i in order_entropy[: (TWO_STEP_CANDIDATES if not args.quick else 3)]]
+    cands += [widx[w] for w in ("salet", "crane", "trace", "adieu") if w in widx and widx[w] not in cands]
+    two = []
+    for i in cands:
+        h1, h2 = info.two_step_entropy(M, i, all_answers)
+        two.append({**opener_row(i), "bits1": r(h1, 3), "bits2": r(h2, 3), "total": r(h1 + h2, 3)})
+    two.sort(key=lambda d: -d["total"])
+    for k, d in enumerate(two, 1):
+        d["rankTwoStep"] = k
+    opener_summary["bestTwoStep"] = two
+    opener_summary["twoStepPool"] = len(cands)
+
     # Strategy simulations
     sims = []
     plan = [("salet", "steps", False), ("salet", "steps", True)]
     if not args.quick:
-        plan += [("salet", "entropy", False), ("salet", "expected", False)]
+        plan += [("salet", "entropy", False), ("salet", "information", False), ("salet", "expected", False)]
         best_entropy_word = words[int(order_entropy[0])]
         for w in ["reast", "crane", "slate", "trace", "crate", "raise", "stare", "adieu", "audio", best_entropy_word]:
             plan.append((w, "steps", False))
@@ -426,6 +494,10 @@ def main() -> None:
         if opener == "salet" and heur == "steps":
             per_answer["hard" if hard else "normal"] = res.tolist()
         log(f"  {opener:6} {heur:8} {'hard' if hard else 'normal':6} mean {s['mean']:.3f} fails {s['fails']} ({s['seconds']}s)")
+
+    log("information: expected and actual bits per turn")
+    information["games"] = info.game_information(solver, widx["salet"], "steps")
+    information["games"]["opener"] = "salet"
 
     diff = np.array(per_answer["normal"])
     diff_h = np.array(per_answer["hard"])
@@ -452,6 +524,7 @@ def main() -> None:
         "familiesAll": [{"mask": f["mask"], "size": len(f["words"]), "answers": sum(w in set(answers) for w in f["words"]), "words": f["words"]} for f in fam_all[:12]],
         "graph": graph,
         "openers": opener_summary,
+        "information": rounded(information),
         "difficultySummary": {
             "normal": summarize(diff), "hard": summarize(diff_h),
             "hardest": [[answers[i], int(diff[i]), int(diff_h[i])] for i in np.lexsort((-diff_h, -diff))[:20]],
@@ -512,6 +585,29 @@ def write_report(a: dict, sims: list[dict], cost_a: float, cost_b: float) -> Non
     for i, row in enumerate(o["bestSteps"][:10], 1):
         lines.append(f"| {i} | {row['word']} | {row['steps']:.3f} | {row['expected']:.1f} | {row['entropy']:.2f} |")
     lines += ["", "Famous openers: " + ", ".join(f"{row['word']} (#{row['rankSteps']:,})" for row in o["famous"][:16]) + ".", ""]
+    inf = a["information"]
+    lines += ["## Information", "",
+              "Bits, entropy and redundancy as described in `docs/entropy.md`.", "",
+              f"- Picking one answer out of {inf['answers']['words']:,} carries {inf['answers']['bits']:.2f} bits; any five letters could carry "
+              f"{inf['answers']['maxBits']:.2f}. In Shannon's terms the answer list is {inf['answers']['redundancy']:.0%} redundant "
+              f"(all {inf['all']['words']:,} accepted words: {inf['all']['redundancy']:.0%}).",
+              f"- A guess can tell you at most {inf['maxGuessBits']:.2f} bits (243 colour patterns). The best first guess by information, "
+              f"**{o['bestEntropy'][0]['word']}**, gives {o['bestEntropy'][0]['entropy']:.2f}.",
+              "- Each letter of an answer, given the letters before it, carries "
+              + ", ".join(f"{b:.2f}" for b in inf["chain"]["answers"]) + " bits (positions 1 to 5).",
+              ]
+    ex = inf["paperExamples"].get("craneHurry")
+    if ex:
+        lines.append(f"- The paper's example, CRANE against HURRY ({ex['pattern']}), now leaves {ex['after']} of {ex['before']:,} answers: "
+                     f"{ex['bits']:.2f} bits (the paper: 90 of 2,315, 4.68 bits).")
+    lines += ["", "Openers ranked by the information you can expect from the first two guesses (3Blue1Brown's two-step entropy), "
+              f"from the {o['twoStepPool']} openers with the most first-guess bits:", "",
+              "| Rank | Word | 1st guess bits | 2nd guess bits | Total | Steps rank |", "|---:|---|---:|---:|---:|---:|"]
+    for row in o["bestTwoStep"][:10]:
+        lines.append(f"| {row['rankTwoStep']} | {row['word']} | {row['bits1']:.3f} | {row['bits2']:.3f} | {row['total']:.3f} | #{row['rankSteps']:,} |")
+    g1 = inf["games"]["turns"]
+    lines += ["", "Bits the bot (opening " + inf["games"]["opener"].upper() + ", fewest steps) learns per turn, averaged over every answer: "
+              + ", ".join(f"turn {t['turn']}: {t['expected']:.2f}" for t in g1[:4]) + ".", ""]
     lines += ["## Strategy simulations", "", "A greedy solver played every answer. Guess counts:", "",
               "| Opener | Heuristic | Mode | Average | Worst | Over 6 |", "|---|---|---|---:|---:|---:|"]
     for s in sims:

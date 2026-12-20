@@ -35,6 +35,32 @@ Scored against all 2,400 answers. *Steps* is the estimated number of guesses to 
 
 Famous openers: salet (#6), reast (#2), crate (#5), trace (#4), slate (#3), crane (#14), carte (#9), slant (#124), soare (#15), roate (#31), raise (#22), arise (#46), stare (#8), irate (#42), adieu (#7,435), audio (#5,720).
 
+## Information
+
+Bits, entropy and redundancy as described in `docs/entropy.md`.
+
+- Picking one answer out of 2,400 carries 11.23 bits; any five letters could carry 23.50. In Shannon's terms the answer list is 52% redundant (all 14,855 accepted words: 41%).
+- A guess can tell you at most 7.92 bits (243 colour patterns). The best first guess by information, **tarse**, gives 5.95.
+- Each letter of an answer, given the letters before it, carries 4.20, 2.90, 2.57, 1.28, 0.29 bits (positions 1 to 5).
+- The paper's example, CRANE against HURRY (-Y---), now leaves 94 of 2,400 answers: 4.67 bits (the paper: 90 of 2,315, 4.68 bits).
+
+Openers ranked by the information you can expect from the first two guesses (3Blue1Brown's two-step entropy), from the 51 openers with the most first-guess bits:
+
+| Rank | Word | 1st guess bits | 2nd guess bits | Total | Steps rank |
+|---:|---|---:|---:|---:|---:|
+| 1 | tarse | 5.953 | 4.127 | 10.080 | #1 |
+| 2 | slate | 5.850 | 4.211 | 10.061 | #3 |
+| 3 | slane | 5.764 | 4.285 | 10.049 | #26 |
+| 4 | reast | 5.869 | 4.175 | 10.044 | #2 |
+| 5 | salet | 5.836 | 4.202 | 10.038 | #6 |
+| 6 | trace | 5.819 | 4.218 | 10.037 | #4 |
+| 7 | crate | 5.821 | 4.207 | 10.028 | #5 |
+| 8 | carle | 5.759 | 4.268 | 10.026 | #16 |
+| 9 | sater | 5.830 | 4.195 | 10.025 | #13 |
+| 10 | tiare | 5.926 | 4.095 | 10.021 | #7 |
+
+Bits the bot (opening SALET, fewest steps) learns per turn, averaged over every answer: turn 1: 5.84, turn 2: 4.18, turn 3: 1.16, turn 4: 0.21.
+
 ## Strategy simulations
 
 A greedy solver played every answer. Guess counts:
@@ -44,6 +70,7 @@ A greedy solver played every answer. Guess counts:
 | salet | steps | normal | 3.445 | 6 | 0 |
 | salet | steps | hard | 3.533 | 8 | 7 |
 | salet | entropy | normal | 3.447 | 6 | 0 |
+| salet | information | normal | 3.445 | 6 | 0 |
 | salet | expected | normal | 3.462 | 6 | 0 |
 | reast | steps | normal | 3.442 | 6 | 0 |
 | crane | steps | normal | 3.451 | 6 | 0 |
