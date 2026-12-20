@@ -7,9 +7,9 @@ Usage (inside the Docker dev container, or any Python 3.11+ with numpy):
 
 Outputs
 -------
-site/public/data/words.json      answers (original schedule order) + guesses
+site/public/data/words.json      answers (original schedule, then later answers) + guesses
 site/public/data/analysis.json   statistics for the exploration pages
-site/public/data/openers.json    opening-guess scores for all 12,947 words
+site/public/data/openers.json    opening-guess scores for every accepted word
 site/public/data/strategies.json solver simulations and per-answer difficulty
 site/public/data/galaxy.json     3D layout of every valid word
 analysis/REPORT.md               a written summary of the findings
@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from solver import Solver, cost_table, fit_cost, summarize
-from wordle import ALL_GREEN, EPOCH, N_PATTERNS, ROOT, encode, full_matrix, load_lists, puzzle_date
+from wordle import ALL_GREEN, EPOCH, N_PATTERNS, ROOT, encode, full_matrix, load_lists, puzzle_date, scheduled_count
 
 OUT = ROOT / "site" / "public" / "data"
 ABC = "abcdefghijklmnopqrstuvwxyz"
@@ -345,10 +345,11 @@ def main() -> None:
     answers, guesses = load_lists()
     words = answers + guesses
     nA = len(answers)
+    nS = scheduled_count(answers)
     widx = {w: i for i, w in enumerate(words)}
-    log(f"{nA} answers, {len(guesses)} other accepted guesses")
+    log(f"{nA} answers ({nS} in the original schedule), {len(guesses)} other accepted guesses")
 
-    (OUT / "words.json").write_text(json.dumps({"epoch": EPOCH.isoformat(), "answers": answers, "guesses": guesses}, separators=(",", ":")))
+    (OUT / "words.json").write_text(json.dumps({"epoch": EPOCH.isoformat(), "scheduled": nS, "answers": answers, "guesses": guesses}, separators=(",", ":")))
 
     log("building the pattern matrix")
     M = full_matrix()
@@ -436,10 +437,10 @@ def main() -> None:
     fam_answers = families(answers, 5)
     fam_all = families(words, 12)
     graph = neighbour_graph(answers)
-    dates = [puzzle_date(i) for i in range(nA)]
     analysis = {
         "counts": {"answers": nA, "guesses": len(guesses), "total": len(words),
-                   "firstDate": dates[0].isoformat(), "lastDate": dates[-1].isoformat()},
+                   "scheduled": nS, "added": nA - nS,
+                   "firstDate": puzzle_date(0).isoformat(), "lastDate": puzzle_date(nS - 1).isoformat()},
         "letters": {"answers": letter_stats(answers), "guesses": letter_stats(guesses)},
         "structure": {"answers": structure_stats(answers), "guesses": structure_stats(guesses)},
         "suffixes": suffix_stats(answers, guesses),
@@ -482,12 +483,14 @@ def write_report(a: dict, sims: list[dict], cost_a: float, cost_b: float) -> Non
         "",
         "## The lists",
         "",
-        f"- **{a['counts']['answers']:,} answers** (`wordles.json`) in the order the original game scheduled them, "
-        f"from Wordle #0 (*cigar*, {a['counts']['firstDate']}) to #{a['counts']['answers'] - 1} ({a['counts']['lastDate']}).",
+        f"- **{a['counts']['answers']:,} answers** (`wordles.json`): the {a['counts']['scheduled']:,} the original game scheduled, "
+        f"in order from Wordle #0 (*cigar*, {a['counts']['firstDate']}) to #{a['counts']['scheduled'] - 1} ({a['counts']['lastDate']}), "
+        f"then {a['counts']['added']:,} more that the NYT's editors have picked since 2023, in the order they were first played.",
         f"- **{a['counts']['guesses']:,} other accepted guesses** (`nonwordles.json`). The two lists never overlap, "
         f"so {a['counts']['total']:,} words are accepted in total.",
         "- The New York Times has edited the answer list since buying the game and now picks answers by hand, "
-        "so the dates here are the original schedule built into the game's code, not necessarily what the NYT showed on that day.",
+        "so the dates here are the original schedule built into the game's code, not necessarily what the NYT showed on that day. "
+        "The later answers have no date in the lists.",
         "",
         "## Letters",
         "",

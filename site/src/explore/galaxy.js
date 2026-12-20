@@ -1,4 +1,4 @@
-// 3D point cloud of all 12,947 accepted words, laid out by PCA of letter
+// 3D point cloud of every accepted word, laid out by PCA of letter
 // positions (computed in analysis/analyze.py).
 import { cssVar, el, segmented, toast } from '../ui/common.js';
 import { ndc, onTap, stage, textSprite, webglAvailable } from './three-stage.js';

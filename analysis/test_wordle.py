@@ -5,7 +5,7 @@ import random
 import numpy as np
 import pytest
 
-from wordle import hard_mode_ok, load_lists, pattern_matrix, pattern_to_str, score, str_to_pattern
+from wordle import ORIGINAL_SCHEDULE, hard_mode_ok, load_lists, pattern_matrix, pattern_to_str, puzzle_date, scheduled_count, score, str_to_pattern
 
 
 @pytest.mark.parametrize(
@@ -44,9 +44,12 @@ def test_matrix_matches_scalar():
 
 def test_lists():
     answers, guesses = load_lists()
-    assert len(answers) == 2309 and len(guesses) == 10638
+    assert len(answers) >= ORIGINAL_SCHEDULE and len(set(answers)) == len(answers)
+    assert len(set(guesses)) == len(guesses) and guesses == sorted(guesses)
     assert not set(answers) & set(guesses)
-    assert answers[0] == "cigar" and answers[219] == "knoll"
+    # the original schedule keeps its positions; later answers are appended
+    assert answers[0] == "cigar" and answers[219] == "knoll" and answers[ORIGINAL_SCHEDULE - 1] == "shave"
+    assert scheduled_count(answers) == ORIGINAL_SCHEDULE
     assert all(len(w) == 5 and w.isalpha() and w.islower() for w in answers + guesses)
 
 
@@ -57,3 +60,10 @@ def test_hard_mode():
     assert not hard_mode_ok(hist, "civic")  # must reuse the yellow A
     assert hard_mode_ok(hist, "carny")  # NYT does not ban reusing a yellow in place
     assert np.uint8(242) == score("crane", "crane")
+
+
+def test_puzzle_date_only_covers_the_original_schedule():
+    assert puzzle_date(0).isoformat() == "2021-06-19"
+    assert puzzle_date(ORIGINAL_SCHEDULE - 1).isoformat() == "2027-10-14"
+    with pytest.raises(ValueError):
+        puzzle_date(ORIGINAL_SCHEDULE)

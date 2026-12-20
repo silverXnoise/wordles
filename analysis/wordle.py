@@ -26,16 +26,33 @@ ALL_GREEN = 242
 N_PATTERNS = 243
 # The answer at index 0 ("cigar") was the puzzle for Wordle #0 on 19 June 2021.
 EPOCH = date(2021, 6, 19)
+# wordles.json starts with the game's original answer list: one word a day from
+# EPOCH, in schedule order. Answers the NYT's editors have picked since 2023 are
+# appended after it in the order they were first played; those have no place in
+# the original schedule, so no date can be worked out from their position.
+ORIGINAL_SCHEDULE = 2309
 
 
 def load_lists(root: Path = ROOT) -> tuple[list[str], list[str]]:
-    """Return (answers in original schedule order, accepted non-answer guesses)."""
+    """Return (answers, accepted non-answer guesses).
+
+    The first ORIGINAL_SCHEDULE answers are in the original schedule order; any
+    after that are later NYT answers in the order they were first played.
+    """
     answers = json.loads((root / "wordles.json").read_text())
     guesses = json.loads((root / "nonwordles.json").read_text())
     return answers, guesses
 
 
+def scheduled_count(answers: list[str]) -> int:
+    """How many answers belong to the original schedule."""
+    return min(ORIGINAL_SCHEDULE, len(answers))
+
+
 def puzzle_date(index: int) -> date:
+    """The date the original schedule set for answer ``index``."""
+    if not 0 <= index < ORIGINAL_SCHEDULE:
+        raise ValueError(f"answer {index} is not part of the original schedule")
     return EPOCH + timedelta(days=index)
 
 

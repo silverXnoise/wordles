@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 // Adds selection.transition(); imported explicitly so the bundler keeps it.
 import 'd3-transition';
 import { ALL_GREEN, keyStates, patternToEmoji, patternToTiles, puzzleDate, score, tilesToPattern } from '../core/wordle.js';
-import { BASE, cssVar, el, fmt, footer, header, loadJSON, onSettings, settings, tip, tiles, toast } from '../ui/common.js';
+import { BASE, cssVar, el, fillCounts, fmt, footer, header, loadJSON, onSettings, settings, tiles, tip, toast } from '../ui/common.js';
 import BotWorker from './bot.worker.js?worker';
 
 header('bot');
@@ -38,12 +38,16 @@ await call('init', { base: BASE });
 const answers = words.answers;
 const valid = new Set([...answers, ...words.guesses]);
 const nA = answers.length;
+fillCounts(words);
+// The first `scheduled` answers follow the original one-a-day schedule; later
+// NYT answers are appended after them and have no date of their own.
+const scheduled = Math.min(words.scheduled ?? nA, nA);
 const todayIndex = (() => {
   const [y, m, d] = words.epoch.split('-').map(Number);
   const now = new Date();
   return Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
 })();
-$('game-number').max = nA - 1;
+$('game-number').max = scheduled - 1;
 const opener = await loadJSON('openers');
 $('cost-formula').textContent = `h(n) = 1 + ${opener.costA.toFixed(3)}·ln n ${opener.costB < 0 ? '−' : '+'} ${Math.abs(opener.costB).toFixed(3)}·ln² n`;
 
@@ -111,11 +115,11 @@ function newGame() {
     game.answer = answers[i];
     game.label = 'a random answer';
   } else if (mode === 'today') {
-    const i = Math.min(Math.max(todayIndex, 0), nA - 1);
+    const i = Math.min(Math.max(todayIndex, 0), scheduled - 1);
     game.answer = answers[i];
     game.label = `Wordle #${i} (${fmtDate(i)})`;
   } else if (mode === 'number') {
-    const i = Math.min(Math.max(parseInt($('game-number').value || '0', 10), 0), nA - 1);
+    const i = Math.min(Math.max(parseInt($('game-number').value || '0', 10), 0), scheduled - 1);
     $('game-number').value = i;
     game.answer = answers[i];
     game.label = `Wordle #${i} (${fmtDate(i)})`;
@@ -125,7 +129,7 @@ function newGame() {
       const [y, m, d] = v.split('-').map(Number);
       const [ey, em, ed] = words.epoch.split('-').map(Number);
       const i = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ey, em - 1, ed)) / 86400000);
-      if (i < 0 || i >= nA) { toast('That date is outside the original schedule'); return; }
+      if (i < 0 || i >= scheduled) { toast('That date is outside the original schedule'); return; }
       game.answer = answers[i];
       game.label = `Wordle #${i} (${fmtDate(i)})`;
     } else { toast('Pick a date first'); return; }

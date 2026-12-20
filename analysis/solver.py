@@ -1,6 +1,6 @@
 """A greedy Wordle solver used to measure strategies and answer difficulty.
 
-At every step it scores all 12,947 valid words against the answers that are
+At every step it scores every valid word against the answers that are
 still possible and plays the best one. The browser's Strategy Lab runs the same
 algorithm in JavaScript; this module provides the reference numbers.
 
