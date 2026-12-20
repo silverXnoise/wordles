@@ -1,6 +1,6 @@
 import '../styles/main.css';
 import { ALL_GREEN, encodeWords, patternToTiles, scoreCodes } from '../core/wordle.js';
-import { el, fmt, footer, header, loadJSON, onSettings, onVisible, pct, revealAll, segmented, tiles, toast } from '../ui/common.js';
+import { el, fillCounts, fmt, footer, header, loadJSON, onSettings, onVisible, pct, revealAll, segmented, tiles, toast } from '../ui/common.js';
 import * as C from './charts.js';
 import { calendar, facts, families, heatmap, hero } from './extras.js';
 
@@ -12,6 +12,7 @@ const [A, words, S] = await Promise.all([loadJSON('analysis'), loadJSON('words')
 const all = [...words.answers, ...words.guesses];
 const nA = words.answers.length;
 const index = new Map(all.map((w, i) => [w, i]));
+fillCounts(words);
 
 hero($('hero-tiles'), $('hero-bg'), $('hero-stats'), A);
 

@@ -10,6 +10,13 @@ export function loadJSON(name) {
 
 export const fmt = (n, d = 0) =>
   Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Fill every element marked data-count="answers|guesses|total" with the live list sizes. */
+export function fillCounts(words) {
+  const n = { answers: words.answers.length, guesses: words.guesses.length, total: words.answers.length + words.guesses.length };
+  for (const node of document.querySelectorAll('[data-count]')) {
+    if (node.dataset.count in n) node.textContent = fmt(n[node.dataset.count]);
+  }
+}
 export const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 export const ABC = 'abcdefghijklmnopqrstuvwxyz';
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

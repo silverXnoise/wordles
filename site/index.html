@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Wordle, Decoded: trends, quirks and secrets in the word lists</title>
-    <meta name="description" content="An interactive exploration of the 12,947 words Wordle accepts and the 2,309 it uses as answers: letter patterns, the best openers, hard-mode traps, oddities and a WordleBot-style guess tester." />
+    <meta name="description" content="An interactive exploration of the 14,855 words Wordle accepts and the 2,400 it has used as answers: letter patterns, the best openers, hard-mode traps, oddities and a WordleBot-style guess tester." />
     <meta name="theme-color" content="#0b0d12" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10'%3E%3Crect width='9' height='9' rx='2' fill='%233a3f4b'/%3E%3Crect x='10' width='9' height='9' rx='2' fill='%23c9b458'/%3E%3Crect x='20' width='9' height='9' rx='2' fill='%236aaa64'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,7 +30,7 @@
         <canvas class="bg" id="hero-bg" aria-hidden="true"></canvas>
         <span class="kicker">An interactive data story</span>
         <div class="tiles" id="hero-tiles" aria-hidden="true"></div>
-        <h1 id="hero-title">Five letters, six tries, <em>12,947 words.</em></h1>
+        <h1 id="hero-title">Five letters, six tries, <em><span data-count="total">14,855</span> words.</em></h1>
         <p class="lede">
           Wordle quietly ships with two lists: the answers it will ever ask for, and the much larger set of words it merely accepts.
           Dig into both to find the patterns, the hidden rules, the deadliest traps and the best ways to start.
@@ -108,7 +108,7 @@
       <section class="chapter" id="galaxy" aria-labelledby="h-galaxy">
         <span class="kicker">Chapter 6</span>
         <h2 id="h-galaxy">The word galaxy</h2>
-        <p class="lede">All 12,947 accepted words as stars. Words that share letters in the same places drift close together, so whole families form constellations. Answers glow; the rest are dust.</p>
+        <p class="lede">All <span data-count="total">14,855</span> accepted words as stars. Words that share letters in the same places drift close together, so whole families form constellations. Answers glow; the rest are dust.</p>
         <div class="card reveal">
           <div class="controls">
             <div id="galaxy-mode"></div>
@@ -126,7 +126,7 @@
       <section class="chapter" id="openers" aria-labelledby="h-openers">
         <span class="kicker">Chapter 7</span>
         <h2 id="h-openers">The opening move</h2>
-        <p class="lede">A good first guess splits the 2,309 answers into many small groups. Every accepted word is plotted by how much it tells you (bits of information) and how many answers it leaves on average.</p>
+        <p class="lede">A good first guess splits the <span data-count="answers">2,400</span> answers into many small groups. Every accepted word is plotted by how much it tells you (bits of information) and how many answers it leaves on average.</p>
         <div class="card reveal">
           <form id="opener-form" class="form-row" style="margin-bottom:1rem">
             <label class="field">Score any opener
@@ -166,7 +166,7 @@
       <section class="chapter" id="difficulty" aria-labelledby="h-difficulty">
         <span class="kicker">Chapter 9</span>
         <h2 id="h-difficulty">How hard is each answer?</h2>
-        <p class="lede">A bot played all 2,309 answers, in normal and hard mode. Here's how many guesses it needed, and which words gave it the most trouble.</p>
+        <p class="lede">A bot played all <span data-count="answers">2,400</span> answers, in normal and hard mode. Here's how many guesses it needed, and which words gave it the most trouble.</p>
         <div class="grid two">
           <div class="card reveal"><h3>Guesses needed</h3><div class="chart" id="diff-chart"></div><div class="legend"><span><i style="background:var(--green)"></i>Normal mode</span><span><i style="background:var(--yellow)"></i>Hard mode</span></div></div>
           <div class="card reveal"><h3>The bot's nemeses</h3><div class="scroll-x" id="hardest"></div></div>
@@ -177,7 +177,7 @@
       <section class="chapter" id="timeline" aria-labelledby="h-timeline">
         <span class="kicker">Chapter 10</span>
         <h2 id="h-timeline">The original schedule</h2>
-        <p class="lede">The answer list is in order: one word a day from <b>cigar</b> on 19 June 2021. Each square is a day, coloured by how hard the bot found that answer. Future days stay hidden unless you ask.</p>
+        <p class="lede">The original answer list is in order: one word a day from <b>cigar</b> on 19 June 2021. Answers the NYT added later are listed after it. Each square is a day, coloured by how hard the bot found that answer. Future days stay hidden unless you ask.</p>
         <div class="card reveal">
           <div class="controls">
             <div id="cal-mode"></div>

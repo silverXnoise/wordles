@@ -161,13 +161,16 @@ export function families(host, A) {
   const big = A.familiesAll[0];
   host.append(el('div', { class: 'card reveal family' },
     el('h3', { text: 'Counting every accepted word' }),
-    el('p', { class: 'small', html: `The biggest family among all 12,947 accepted words is <b>${big.mask.toUpperCase().replace('_', '?')}</b>, with ${big.size} members (${big.answers} of them answers):` }),
+    el('p', { class: 'small', html: `The biggest family among all ${fmt(A.counts.total)} accepted words is <b>${big.mask.toUpperCase().replace('_', '?')}</b>, with ${big.size} members (${big.answers} of them answers):` }),
     el('div', { class: 'members' }, ...big.words.map((w) => el('span', { class: 'chip', text: w })))));
 }
 
 // -------------------------------------------------------------- calendar
 export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   const answers = words.answers;
+  // Only the original schedule has dates; later NYT answers follow it in the list.
+  const scheduled = Math.min(words.scheduled ?? answers.length, answers.length);
+  const later = answers.slice(scheduled);
   const [ey, em, ed] = words.epoch.split('-').map(Number);
   const epoch = Date.UTC(ey, em - 1, ed);
   const now = new Date();
@@ -197,7 +200,7 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   function render() {
     host.innerHTML = '';
     const byYear = new Map();
-    answers.forEach((w, i) => {
+    answers.slice(0, scheduled).forEach((w, i) => {
       const d = new Date(epoch + i * 86400000);
       const y = d.getUTCFullYear();
       if (!byYear.has(y)) byYear.set(y, []);
@@ -224,6 +227,11 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
       repeats: 'Yellow days have a repeated letter in the answer.',
     }[mode];
     host.append(el('p', { class: 'small muted', text: legend }));
+    if (later.length) {
+      host.append(el('div', { class: 'later-answers' },
+        el('p', { class: 'small', text: `Not on the schedule: ${fmt(later.length)} answers the NYT's editors have picked since 2023, in the order they were first played.` }),
+        el('div', { class: 'wordcloud' }, ...later.map((w) => el('span', { class: 'chip', text: w })))));
+    }
   }
   function show(i) {
     const d = new Date(epoch + i * 86400000);
@@ -241,10 +249,10 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   modeHost.append(segmented([['difficulty', 'Bot difficulty'], ['hard', 'Hard mode'], ['scrabble', 'Scrabble score'], ['repeats', 'Repeated letters']], mode, (v) => { mode = v; render(); }, 'Colour days by'));
   spoilerBox.addEventListener('change', () => { spoilers = spoilerBox.checked; render(); if (selected !== null) show(selected); });
   render();
-  const shown = Math.min(todayIdx, answers.length - 1);
+  const shown = Math.min(todayIdx, scheduled - 1);
   if (shown >= 0) {
     detail.innerHTML = '';
-    detail.append(`Today is day ${fmt(todayIdx)} of the original schedule${todayIdx >= answers.length ? ', which has run out' : ''}. `, el('span', { class: 'muted', text: `The schedule runs to ${A.counts.lastDate}.` }));
+    detail.append(`Today is day ${fmt(todayIdx)} of the original schedule${todayIdx >= scheduled ? ', which has run out' : ''}. `, el('span', { class: 'muted', text: `The schedule runs to ${A.counts.lastDate}.` }));
   }
 }
 
