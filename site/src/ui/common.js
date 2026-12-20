@@ -139,8 +139,8 @@ export function footer() {
     el(
       'footer',
       { class: 'site' },
-      el('p', {}, 'Word lists from the original Wordle game code (', el('a', { href: 'https://github.com/silverXnoise/wordles' }, 'repository'), '). Wordle is a trademark of The New York Times Company; this is an independent fan analysis and is not affiliated with or endorsed by the NYT.'),
-      el('p', {}, 'Dates follow the original schedule baked into the game. The NYT has since edited the list and now picks answers by hand, so recent and future dates may differ from what the NYT shows.'),
+      el('p', {}, 'Word lists from the original Wordle game code, brought up to date from the answer archives listed in the ', el('a', { href: 'https://github.com/silverXnoise/wordles/blob/data-analysis/CREDITS.md' }, 'credits'), ' (', el('a', { href: 'https://github.com/silverXnoise/wordles' }, 'repository'), '). Wordle is a trademark of The New York Times Company; this is an independent fan analysis and is not affiliated with or endorsed by the NYT.'),
+      el('p', {}, 'Dates follow the original schedule baked into the game. The NYT has since edited the list and now picks answers by hand, so recent and future dates may differ from what the NYT shows, and answers it added later have no date here.'),
     ),
   );
 }
