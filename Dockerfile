@@ -1,6 +1,11 @@
 # Development image for the Wordle data analysis and website.
 # Python (numpy) runs the analysis; Node runs the Vite site.
-FROM node:22-bookworm-slim
+#
+# Two targets:
+#   dev        Python, numpy, Node and npm (the default for every service but two)
+#   workspace  dev plus JupyterLab, plotly, Octave and the Octave kernel,
+#              for the notebooks and scripts in workspace/ (larger: about 1 GB more)
+FROM node:22-bookworm-slim AS dev
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -26,3 +31,16 @@ COPY . .
 
 EXPOSE 5173 4173
 CMD ["bash"]
+
+# ---------------------------------------------------------------- workspace
+FROM dev AS workspace
+
+# Octave, with gnuplot and Ghostscript so it can draw and save plots without a screen.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends octave gnuplot-nox ghostscript fonts-freefont-otf \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY workspace/requirements.txt workspace/requirements.txt
+RUN pip install --no-cache-dir -r analysis/requirements.txt -r workspace/requirements.txt
+
+EXPOSE 8888
