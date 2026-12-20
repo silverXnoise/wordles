@@ -1,0 +1,6 @@
+.git
+**/node_modules
+site/dist
+analysis/.cache
+**/__pycache__
+.pytest_cache

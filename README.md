@@ -53,3 +53,42 @@ If you would like to request a change to the word lists used by Wordle, [contact
 Lists of common English words, such as those used by Wordle, are commonly considered public domain.
 
 This package is provided without claims of authorship or warranty of any kind.
+
+## Data analysis and interactive site (`data-analysis` branch)
+
+This branch adds an analysis of both word lists and a browser-based exploration of it, published at **https://silverXnoise.github.io/wordles/**.
+
+| Path | What it is |
+|---|---|
+| `analysis/wordle.py` | Feedback rules (including repeated letters), pattern matrices, hard-mode check |
+| `analysis/solver.py` | Greedy WordleBot-style solver used for strategies and difficulty |
+| `analysis/analyze.py` | Runs every analysis and writes `site/public/data/*.json` |
+| `analysis/REPORT.md` | Written summary of the findings (generated) |
+| `site/` | The website: `index.html` (11-chapter exploration) and `bot.html` (guess tester and strategy lab), built with Vite, d3 and three.js |
+| `Dockerfile`, `compose.yaml` | Development environment with Python, numpy, Node and npm |
+| `.github/workflows/pages.yml` | Builds everything and deploys it to GitHub Pages |
+
+### Using the Docker environment on Windows
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) with the WSL 2 backend (the default), and start it.
+2. Open PowerShell or Windows Terminal in the repository folder, for example `D:\dev\projects\wordles`, on the `data-analysis` branch.
+3. Build the image once: `docker compose build`
+4. Then use the services:
+
+   ```powershell
+   docker compose up site              # live site at http://localhost:5173/wordles/ (Ctrl+C to stop)
+   docker compose run --rm analysis    # rerun the analysis and regenerate the site data
+   docker compose run --rm test        # Python and JavaScript tests
+   docker compose run --rm build       # production build into site\dist
+   docker compose up preview           # serve the production build at http://localhost:4173/wordles/
+   docker compose run --rm dev         # a bash shell with python, numpy, node and npm
+   ```
+
+The repository is mounted into the container, so edits you make in Windows show up immediately; the site server polls for changes because file-change events don't cross from Windows into Linux containers. `node_modules` lives in a Docker volume, so it never collides with anything on the Windows side. If Git converts line endings, `.gitattributes` keeps files as LF.
+
+Without Docker you need Python 3.11+ with numpy, and Node 22: `pip install -r analysis/requirements.txt`, `python analysis/analyze.py`, then `cd site && npm ci && npm run dev`.
+
+### Notes on the data
+
+- `wordles.json` is in the original schedule order: index 0 (*cigar*) was the puzzle for 19 June 2021, so index *n* is that date plus *n* days. The NYT has since removed some words and now picks answers by hand, so dates are the original schedule, not necessarily what the NYT showed.
+- The bot's numbers approximate the NYT WordleBot; its method (fewest estimated steps, skill and luck) is described on the site's "How it works" tab.

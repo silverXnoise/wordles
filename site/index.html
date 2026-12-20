@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Wordle, Decoded: trends, quirks and secrets in the word lists</title>
+    <meta name="description" content="An interactive exploration of the 12,947 words Wordle accepts and the 2,309 it uses as answers: letter patterns, the best openers, hard-mode traps, oddities and a WordleBot-style guess tester." />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10'%3E%3Crect width='9' height='9' rx='2' fill='%233a3f4b'/%3E%3Crect x='10' width='9' height='9' rx='2' fill='%23c9b458'/%3E%3Crect x='20' width='9' height='9' rx='2' fill='%236aaa64'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <nav class="chapnav" aria-label="Chapters" id="chapnav">
+      <a href="#alphabet">Alphabet</a>
+      <a href="#positions">Positions</a>
+      <a href="#anatomy">Anatomy</a>
+      <a href="#rules">Hidden rules</a>
+      <a href="#pairs">Letter pairs</a>
+      <a href="#galaxy">Word galaxy</a>
+      <a href="#openers">Openers</a>
+      <a href="#traps">Traps</a>
+      <a href="#difficulty">Difficulty</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#oddities">Oddities</a>
+    </nav>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <canvas class="bg" id="hero-bg" aria-hidden="true"></canvas>
+        <span class="kicker">An interactive data story</span>
+        <div class="tiles" id="hero-tiles" aria-hidden="true"></div>
+        <h1 id="hero-title">Five letters, six tries, <em>12,947 words.</em></h1>
+        <p class="lede">
+          Wordle quietly ships with two lists: the answers it will ever ask for, and the much larger set of words it merely accepts.
+          Dig into both to find the patterns, the hidden rules, the deadliest traps and the best ways to start.
+        </p>
+        <div class="stats" id="hero-stats"></div>
+        <div class="cta">
+          <a class="btn" href="#alphabet">Start exploring</a>
+          <a class="btn ghost" href="./bot.html">Test your guesses with the bot →</a>
+        </div>
+      </section>
+
+      <section class="chapter" id="alphabet" aria-labelledby="h-alphabet">
+        <span class="kicker">Chapter 1</span>
+        <h2 id="h-alphabet">The alphabet of answers</h2>
+        <p class="lede">Some letters do most of the work. Toggle between the answers and the extra guesses, or compare them to see what the answer list prefers.</p>
+        <div class="card reveal">
+          <div class="controls" id="alpha-controls"></div>
+          <div class="chart" id="alpha-chart"></div>
+          <p class="note" id="alpha-note"></p>
+        </div>
+        <div class="insight reveal" id="alpha-insight"></div>
+      </section>
+
+      <section class="chapter" id="positions" aria-labelledby="h-positions">
+        <span class="kicker">Chapter 2</span>
+        <h2 id="h-positions">Where letters live</h2>
+        <p class="lede">Every letter has favourite seats. Tap a cell to see how often a letter sits there, the odds it lights up green or yellow, and words that put it there.</p>
+        <div class="heat-wrap">
+          <div class="card reveal">
+            <div class="controls" id="heat-controls"></div>
+            <div id="heat" class="heat" role="grid" aria-label="Letter by position heat map"></div>
+          </div>
+          <div class="card reveal heat-detail" id="heat-detail" aria-live="polite"></div>
+        </div>
+        <div class="card reveal" style="margin-top:1rem">
+          <h3>Letter skyline <span class="badge">3D</span></h3>
+          <p class="muted small">The same counts as glowing towers: 26 letters by 5 positions. Drag to orbit, pinch or scroll to zoom, tap a tower for details.</p>
+          <div class="canvas-wrap" id="skyline" style="height:min(70vh,520px)"></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="anatomy" aria-labelledby="h-anatomy">
+        <span class="kicker">Chapter 3</span>
+        <h2 id="h-anatomy">Anatomy of a five-letter word</h2>
+        <p class="lede">Vowels, consonants and doubled letters: the shapes answers come in, and how they differ from the words Wordle only accepts.</p>
+        <div class="grid two">
+          <div class="card reveal"><h3>How many vowels?</h3><div class="chart" id="vowel-chart"></div><div class="controls" id="vowel-controls" style="margin-top:.6rem"></div></div>
+          <div class="card reveal"><h3>Repeated letters</h3><div class="chart" id="unique-chart"></div><p class="note" id="unique-note"></p></div>
+        </div>
+        <div class="card reveal" style="margin-top:1rem">
+          <h3>Consonant and vowel shapes</h3>
+          <p class="muted small">Each answer as a strip of consonants (grey) and vowels (yellow). The most common shapes, with their share of answers and of extra guesses.</p>
+          <div id="cv-chart"></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="rules" aria-labelledby="h-rules">
+        <span class="kicker">Chapter 4</span>
+        <h2 id="h-rules">The hidden rules</h2>
+        <p class="lede">Nobody wrote them down, but the answer list follows them. Compare how often each word shape appears among answers and among the other accepted guesses.</p>
+        <div class="card reveal"><div class="chart" id="suffix-chart"></div><div class="legend"><span><i style="background:var(--green)"></i>Answers</span><span><i style="background:var(--yellow)"></i>Other accepted guesses</span></div></div>
+        <div class="insight reveal" id="rules-insight"></div>
+      </section>
+
+      <section class="chapter" id="pairs" aria-labelledby="h-pairs">
+        <span class="kicker">Chapter 5</span>
+        <h2 id="h-pairs">Letters that travel together</h2>
+        <p class="lede">A ribbon joins two letters for every answer that contains both. Hover or tap a letter to light up its partners.</p>
+        <div class="grid two">
+          <div class="card reveal"><div class="chart" id="chord" style="max-width:640px;margin:auto"></div><p class="note" id="chord-note" aria-live="polite">Tap a letter.</p></div>
+          <div class="card reveal"><h3>Most common pairs side by side</h3><div class="chart" id="bigram-chart"></div><div class="grid two" style="margin-top:1rem"><div><h4 class="small muted">Answers start with…</h4><div class="wordcloud" id="starts"></div></div><div><h4 class="small muted">…and end with</h4><div class="wordcloud" id="ends"></div></div></div></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="galaxy" aria-labelledby="h-galaxy">
+        <span class="kicker">Chapter 6</span>
+        <h2 id="h-galaxy">The word galaxy</h2>
+        <p class="lede">All 12,947 accepted words as stars. Words that share letters in the same places drift close together, so whole families form constellations. Answers glow; the rest are dust.</p>
+        <div class="card reveal">
+          <div class="controls">
+            <div id="galaxy-mode"></div>
+            <form id="galaxy-search" class="form-row" role="search">
+              <label class="sr-only" for="galaxy-q">Find a word</label>
+              <input id="galaxy-q" type="search" maxlength="5" placeholder="Find a word…" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:9rem" />
+              <button class="btn ghost" type="submit">Fly to it</button>
+            </form>
+          </div>
+          <div class="canvas-wrap" id="galaxy-view" style="height:min(78vh,620px)"></div>
+          <p class="note">The layout comes from a principal component analysis of which letter sits in which position. Drag to rotate, pinch or scroll to zoom, tap a star to name it.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="openers" aria-labelledby="h-openers">
+        <span class="kicker">Chapter 7</span>
+        <h2 id="h-openers">The opening move</h2>
+        <p class="lede">A good first guess splits the 2,309 answers into many small groups. Every accepted word is plotted by how much it tells you (bits of information) and how many answers it leaves on average.</p>
+        <div class="card reveal">
+          <form id="opener-form" class="form-row" style="margin-bottom:1rem">
+            <label class="field">Score any opener
+              <input id="opener-q" type="text" maxlength="5" placeholder="e.g. adieu" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:10rem" />
+            </label>
+            <button class="btn" type="submit">Score it</button>
+          </form>
+          <div class="grid two">
+            <div class="chart" id="opener-scatter" style="min-height:320px"></div>
+            <div id="opener-detail" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="grid two" style="margin-top:1rem">
+          <div class="card reveal"><h3>Best openers</h3><div class="controls" id="best-controls"></div><div class="scroll-x" id="best-table"></div></div>
+          <div class="card reveal"><h3>Famous openers, ranked</h3><div class="scroll-x" id="famous-table"></div></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="traps" aria-labelledby="h-traps">
+        <span class="kicker">Chapter 8</span>
+        <h2 id="h-traps">Traps</h2>
+        <p class="lede">Get four greens on ?IGHT and you could still need five more guesses. These families of answers differ by a single letter, and they are where streaks go to die, especially in hard mode.</p>
+        <div class="grid three" id="families"></div>
+        <div class="card reveal" style="margin-top:1rem">
+          <h3>The one-letter web</h3>
+          <p class="muted small" id="web-note"></p>
+          <div class="canvas-wrap" id="web" style="height:min(75vh,600px)"></div>
+          <form id="web-search" class="form-row" style="margin-top:.75rem" role="search">
+            <label class="sr-only" for="web-q">Highlight an answer</label>
+            <input id="web-q" type="search" maxlength="5" placeholder="Highlight an answer…" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:12rem" />
+            <button class="btn ghost" type="submit">Find</button>
+            <span id="web-info" class="muted small" aria-live="polite"></span>
+          </form>
+        </div>
+      </section>
+
+      <section class="chapter" id="difficulty" aria-labelledby="h-difficulty">
+        <span class="kicker">Chapter 9</span>
+        <h2 id="h-difficulty">How hard is each answer?</h2>
+        <p class="lede">A bot played all 2,309 answers, in normal and hard mode. Here's how many guesses it needed, and which words gave it the most trouble.</p>
+        <div class="grid two">
+          <div class="card reveal"><h3>Guesses needed</h3><div class="chart" id="diff-chart"></div><div class="legend"><span><i style="background:var(--green)"></i>Normal mode</span><span><i style="background:var(--yellow)"></i>Hard mode</span></div></div>
+          <div class="card reveal"><h3>The bot's nemeses</h3><div class="scroll-x" id="hardest"></div></div>
+        </div>
+        <div class="card reveal" style="margin-top:1rem"><h3>Which opener plays best?</h3><p class="muted small">Average guesses over every answer, with the same bot finishing each game. Shorter is better.</p><div class="chart" id="strategy-chart"></div><p class="note"><a href="./bot.html#lab">Run your own strategy in the lab →</a></p></div>
+      </section>
+
+      <section class="chapter" id="timeline" aria-labelledby="h-timeline">
+        <span class="kicker">Chapter 10</span>
+        <h2 id="h-timeline">The original schedule</h2>
+        <p class="lede">The answer list is in order: one word a day from <b>cigar</b> on 19 June 2021. Each square is a day, coloured by how hard the bot found that answer. Future days stay hidden unless you ask.</p>
+        <div class="card reveal">
+          <div class="controls">
+            <div id="cal-mode"></div>
+            <label class="switch"><input type="checkbox" id="spoilers" /> Show future answers</label>
+          </div>
+          <div id="calendar"></div>
+          <div id="cal-detail" class="muted" aria-live="polite" style="margin-top:.75rem">Tap a day.</div>
+          <p class="note">The NYT took over in 2022, removed some words and now chooses answers by hand, so this is the schedule as originally written, not a guarantee of what the NYT shows.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="oddities" aria-labelledby="h-oddities">
+        <span class="kicker">Chapter 11</span>
+        <h2 id="h-oddities">Oddities and fun facts</h2>
+        <p class="lede">Palindromes, vowel-less words, alphabet-ordered answers and other curiosities. Tap a card to flip it.</p>
+        <div class="facts" id="facts"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/explore/main.js"></script>
+  </body>
+</html>

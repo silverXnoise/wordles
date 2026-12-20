@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Guess tester and strategy lab · Wordle, Decoded</title>
+    <meta name="description" content="Play or replay any Wordle and get WordleBot-style skill and luck scores, live feedback on every guess, the bot's best moves, and a lab that simulates whole strategies." />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10'%3E%3Crect width='9' height='9' rx='2' fill='%233a3f4b'/%3E%3Crect x='10' width='9' height='9' rx='2' fill='%23c9b458'/%3E%3Crect x='20' width='9' height='9' rx='2' fill='%236aaa64'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main id="main">
+      <div class="tabs" role="tablist" aria-label="Tools">
+        <button role="tab" id="tab-play" aria-controls="panel-play" aria-selected="true">Guess tester</button>
+        <button role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="false" tabindex="-1">Strategy lab</button>
+        <button role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1">How it works</button>
+      </div>
+
+      <section id="panel-play" role="tabpanel" aria-labelledby="tab-play">
+        <div class="bot-layout">
+          <div class="board-col">
+            <div class="card">
+              <div class="form-row" style="margin-bottom:.6rem">
+                <label class="field" style="flex:1 1 11rem">Puzzle
+                  <select id="mode">
+                    <option value="random">Random answer</option>
+                    <option value="today">Today (original schedule)</option>
+                    <option value="number">By game number</option>
+                    <option value="date">By date</option>
+                    <option value="secret">Secret word (for a friend)</option>
+                    <option value="analyze">Analyse my own game</option>
+                  </select>
+                </label>
+                <label class="field" id="number-field" hidden>Game #
+                  <input id="game-number" type="number" min="0" max="2308" inputmode="numeric" style="width:6.5rem" />
+                </label>
+                <label class="field" id="date-field" hidden>Date
+                  <input id="game-date" type="date" min="2021-06-19" max="2027-10-14" />
+                </label>
+                <label class="field" id="secret-field" hidden>Secret word
+                  <input id="secret" type="password" maxlength="5" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:7rem" />
+                </label>
+                <button class="btn ghost" id="new-game" type="button">New game</button>
+              </div>
+              <div class="form-row" style="justify-content:space-between">
+                <label class="switch" title="Hints you find must be used in later guesses, as in the NYT's hard mode"><input type="checkbox" id="hard" /> Hard mode</label>
+                <label class="field" style="flex-direction:row;align-items:center;gap:.4rem">Answers could be
+                  <select id="pool">
+                    <option value="answers">the 2,309 answers</option>
+                    <option value="all">any of 12,947 words</option>
+                  </select>
+                </label>
+              </div>
+              <p id="mode-help" class="small muted" style="margin:.6rem 0 0"></p>
+              <div class="board" id="board" aria-label="Game board" role="grid"></div>
+              <div class="preview-bar" id="preview" aria-live="polite"></div>
+              <div class="keyboard" id="keyboard" aria-label="On-screen keyboard"></div>
+            </div>
+          </div>
+          <div class="grid" style="gap:1rem">
+            <div class="card" id="summary" hidden></div>
+            <div class="card">
+              <h3>Bot's picks right now</h3>
+              <p class="small muted" id="suggest-note">Tap one to try it.</p>
+              <div class="suggest-list" id="suggestions"></div>
+            </div>
+            <div class="card">
+              <h3>Possible answers <span class="badge" id="remaining-count">2,309</span></h3>
+              <button class="btn ghost" type="button" id="show-remaining" aria-expanded="false">Show them (spoilers)</button>
+              <div class="wordcloud" id="remaining" hidden></div>
+            </div>
+            <div id="steps" class="grid" style="gap:1rem"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+        <div class="card" style="margin-top:1.2rem">
+          <h2>Strategy lab</h2>
+          <p class="lede">Pick an opener and a way of choosing guesses, then let the bot play every one of the 2,309 answers. It takes a few seconds and runs entirely in your browser.</p>
+          <form id="lab-form" class="form-row">
+            <label class="field">Opener
+              <input id="lab-opener" type="text" maxlength="5" value="crane" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:7rem" required />
+            </label>
+            <label class="field">Choose each guess by
+              <select id="lab-heuristic">
+                <option value="steps">Fewest expected steps (WordleBot-like)</option>
+                <option value="entropy">Most information (bits)</option>
+                <option value="expected">Smallest expected group</option>
+              </select>
+            </label>
+            <label class="switch"><input type="checkbox" id="lab-hard" /> Hard mode</label>
+            <button class="btn" type="submit" id="lab-run">Run simulation</button>
+          </form>
+          <div id="lab-progress" hidden style="margin-top:1rem">
+            <div class="small muted" id="lab-phase">Starting…</div>
+            <div class="progress"><span></span></div>
+          </div>
+        </div>
+        <div id="lab-results" class="grid two" style="margin-top:1rem"></div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Leaderboard</h3>
+          <p class="small muted">Precomputed runs, plus every run you make in this visit.</p>
+          <div class="chart" id="lab-board"></div>
+        </div>
+      </section>
+
+      <section id="panel-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+        <div class="card" style="margin-top:1.2rem;max-width:860px">
+          <h2>How the bot thinks</h2>
+          <p>The tester imitates the NYT's WordleBot. It is not the NYT's code, which isn't public, so its numbers will not match the NYT's exactly, but they work the same way.</p>
+          <h3>Possible answers</h3>
+          <p>The bot starts from the 2,309 answers in the original game. Every coloured row removes the answers that would not have produced those colours. Switch “Answers could be” to “any of 12,947 words” to make the bot assume nothing about the answer list; this is much slower and much harder.</p>
+          <h3>Choosing a guess</h3>
+          <p>For each of the 12,947 accepted words, the bot works out how the possible answers would split by colour pattern. It then estimates how many guesses you would still need: one for this guess, plus <i>h(n)</i> more for each group of <i>n</i> answers that could be left, weighted by how likely that group is. The curve <i id="cost-formula">h(n)</i> was fitted from thousands of positions in the bot's own games (with <i>h</i>(1) = 1 and <i>h</i>(2) = 1.5). The guess with the lowest estimate is the bot's pick, preferring a possible answer when two are equal.</p>
+          <h3>Skill</h3>
+          <p>Skill compares your guess with the bot's pick: <b>99 × e<sup>−2.2 × (your estimate − bot's estimate)</sup></b>. Matching the bot scores 99; a guess that costs a tenth of a guess more scores about 79; half a guess more scores about 33.</p>
+          <h3>Luck</h3>
+          <p>Luck compares the colours you got with the colours you could have got. It is the share of possible answers that would have left you with more answers than you actually had (ties count half). Getting the answer always scores 99.</p>
+          <h3>Hard mode</h3>
+          <p>Like the NYT, hard mode requires every green letter to stay in its place and every revealed yellow or green letter to appear again. It does not stop you reusing a grey letter or putting a yellow in the same spot. The bot follows the same rule when it plays hard mode.</p>
+          <h3>Information, groups and the rest</h3>
+          <ul>
+            <li><b>Bits</b>: how much a guess tells you on average. Each bit halves the possible answers.</li>
+            <li><b>Avg left</b>: the expected number of answers remaining after the guess.</li>
+            <li><b>Groups</b>: how many different colour patterns the guess can produce (at most 243).</li>
+          </ul>
+          <p class="small muted">All of this runs in a Web Worker in your browser. The same algorithm in Python lives in <code>analysis/solver.py</code> and produced the precomputed numbers on the explore page.</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/bot/main.js"></script>
+  </body>
+</html>

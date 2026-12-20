@@ -1,0 +1,59 @@
+# Wordle analysis dev environment.
+#
+#   docker compose run --rm analysis   # regenerate site/public/data and analysis/REPORT.md
+#   docker compose run --rm test       # run the Python and JavaScript tests
+#   docker compose up site             # live site at http://localhost:5173/wordles/
+#   docker compose run --rm build      # production build into site/dist
+#   docker compose up preview          # serve site/dist at http://localhost:4173/wordles/
+#   docker compose run --rm dev        # a shell with Python, numpy, Node and npm
+#
+# The repository is mounted into the container, so edits on the host show up
+# straight away. node_modules lives in a named volume so the Windows/macOS
+# host's own node_modules (if any) never clashes with the Linux one.
+
+x-dev: &dev
+  build: .
+  image: wordles-dev
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+    - site_node_modules:/workspace/site/node_modules
+  environment:
+    # File-change events do not cross from Windows into Linux containers,
+    # so let Vite poll for changes instead.
+    CHOKIDAR_USEPOLLING: "true"
+    VITE_POLL: "true"
+
+services:
+  dev:
+    <<: *dev
+    command: bash
+    stdin_open: true
+    tty: true
+
+  analysis:
+    <<: *dev
+    command: python analysis/analyze.py
+
+  test:
+    <<: *dev
+    command: bash -c "python -m pytest -q analysis && cd site && npm ci --no-audit --no-fund >/dev/null && npm test"
+
+  site:
+    <<: *dev
+    command: bash -c "cd site && npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+
+  build:
+    <<: *dev
+    command: bash -c "cd site && npm ci --no-audit --no-fund && npm run build"
+
+  preview:
+    <<: *dev
+    command: bash -c "cd site && npm run preview -- --host 0.0.0.0"
+    ports:
+      - "4173:4173"
+
+volumes:
+  site_node_modules:
