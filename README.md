@@ -99,7 +99,8 @@ Without Docker you need Python 3.11+ with numpy, and Node 22: `pip install -r an
 
 ### Notes on the data
 
-- The first 2,309 words of `wordles.json` are in the original schedule order: index 0 (*cigar*) was the puzzle for 19 June 2021, so index *n* is that date plus *n* days. The NYT has since removed some words and now picks answers by hand, so dates are the original schedule, not necessarily what the NYT showed. Answers the NYT added later come after them and have no date in the list; the analysis (`ORIGINAL_SCHEDULE` in `analysis/wordle.py`) and the site's calendar treat them separately.
+- `history.json` holds the answer actually played each day, from *cigar* (Wordle #0, 19 June 2021) to the latest puzzle, as `{"YYYY-MM-DD": "word"}`. The answers followed the game's original schedule until the NYT's editor began choosing them with Wordle #506 (7 November 2022). The site's calendar, the bot's Today, Number and Date modes, and the analysis use it. Add each new day's answer to keep them current.
+- `wordles.json` keeps its order: the 2,309 words of the original answer list first (`ORIGINAL_SCHEDULE` in `analysis/wordle.py`), then the words the NYT has used as answers that were not on that list, in the order they were first played.
 - The bot's numbers approximate the NYT WordleBot; its method (fewest estimated steps, skill and luck) is described on the site's "How it works" tab.
 
 [^stuartpb]: Stuart P. Bentley, [stuartpb/wordles](https://github.com/stuartpb/wordles), the package this repository is forked from.

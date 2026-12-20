@@ -206,7 +206,7 @@ export function costAt(n, a, b) {
   return Math.max(1.5, 1 + a * l + b * l * l);
 }
 
-/** The puzzle date for an index in the original schedule. */
+/** The date of Wordle #index (one puzzle a day from the epoch). */
 export function puzzleDate(epochISO, index) {
   const [y, m, d] = epochISO.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + index));

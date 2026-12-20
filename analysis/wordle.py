@@ -27,9 +27,9 @@ N_PATTERNS = 243
 # The answer at index 0 ("cigar") was the puzzle for Wordle #0 on 19 June 2021.
 EPOCH = date(2021, 6, 19)
 # wordles.json starts with the game's original answer list: one word a day from
-# EPOCH, in schedule order. Answers the NYT's editors have picked since 2023 are
-# appended after it in the order they were first played; those have no place in
-# the original schedule, so no date can be worked out from their position.
+# EPOCH, in schedule order. After it come the words the NYT has used as answers
+# that were not on that list, in the order they were first played. The dates the
+# answers were actually played are in history.json (see load_history).
 ORIGINAL_SCHEDULE = 2309
 
 
@@ -37,15 +37,60 @@ def load_lists(root: Path = ROOT) -> tuple[list[str], list[str]]:
     """Return (answers, accepted non-answer guesses).
 
     The first ORIGINAL_SCHEDULE answers are in the original schedule order; any
-    after that are later NYT answers in the order they were first played.
+    after that are NYT answers that were not on the original list, in the order
+    they were first played.
     """
     answers = json.loads((root / "wordles.json").read_text())
     guesses = json.loads((root / "nonwordles.json").read_text())
     return answers, guesses
 
 
+def load_history(root: Path = ROOT, answers: list[str] | None = None) -> list[str]:
+    """The answers the NYT actually played, one per day from EPOCH (history.json).
+
+    Item ``i`` is the answer to Wordle #i on EPOCH + i days. The file maps
+    ISO dates to answers and must cover every day from EPOCH without gaps.
+    """
+    path = root / "history.json"
+    if not path.exists():
+        return []
+    raw = json.loads(path.read_text())
+    days = sorted(raw)
+    for i, d in enumerate(days):
+        if d != (EPOCH + timedelta(days=i)).isoformat():
+            raise ValueError(f"history.json has a gap or stray date near {d}")
+    played = [raw[d] for d in days]
+    if answers is not None:
+        known = set(answers)
+        missing = sorted({w for w in played if w not in known})
+        if missing:
+            raise ValueError(f"history.json has words missing from wordles.json: {missing}")
+    return played
+
+
+def schedule_followed_until(played: list[str], answers: list[str]) -> int:
+    """How many puzzles followed the original list's order.
+
+    The original schedule is followed while each answer is one of the next few
+    words on the original list (the NYT dropped a few words, and swapped one on
+    9 May 2022). It ends where three answers in a row break that order, which
+    is when the NYT's editor started choosing the answers.
+    """
+    pos = {w: i for i, w in enumerate(answers[:scheduled_count(answers)])}
+    prev, breaks = -1, []
+    for n, w in enumerate(played):
+        p = pos.get(w)
+        if p is not None and prev < p <= prev + 3:
+            prev, breaks = p, []
+            continue
+        breaks.append(n)
+        if len(breaks) == 3:
+            return breaks[0]
+    return len(played)
+
+
 def scheduled_count(answers: list[str]) -> int:
-    """How many answers belong to the original schedule."""
+    """How many answers are on the original list (the first part of wordles.json)."""
     return min(ORIGINAL_SCHEDULE, len(answers))
 
 

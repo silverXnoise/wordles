@@ -39,15 +39,17 @@ const answers = words.answers;
 const valid = new Set([...answers, ...words.guesses]);
 const nA = answers.length;
 fillCounts(words);
-// The first `scheduled` answers follow the original one-a-day schedule; later
-// NYT answers are appended after them and have no date of their own.
-const scheduled = Math.min(words.scheduled ?? nA, nA);
+// history[n] is the index of the answer played as Wordle #n, one a day from
+// the epoch. Without it, fall back to the original schedule.
+const history = words.history ?? answers.slice(0, Math.min(words.scheduled ?? nA, nA)).map((_, i) => i);
+const played = history.length;
 const todayIndex = (() => {
   const [y, m, d] = words.epoch.split('-').map(Number);
   const now = new Date();
   return Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
 })();
-$('game-number').max = scheduled - 1;
+$('game-number').max = played - 1;
+$('game-date').max = puzzleDate(words.epoch, played - 1).toISOString().slice(0, 10);
 const opener = await loadJSON('openers');
 $('cost-formula').textContent = `h(n) = 1 + ${opener.costA.toFixed(3)}·ln n ${opener.costB < 0 ? '−' : '+'} ${Math.abs(opener.costB).toFixed(3)}·ln² n`;
 
@@ -89,10 +91,10 @@ const game = {
 };
 
 const HELP = {
-  random: 'A random answer from all the answers, the original list and the ones the NYT added later. Type guesses with your keyboard or the one below.',
-  today: 'The answer the original schedule set for today. The NYT now picks its own answers, so this may not match the NYT game.',
-  number: 'Replay any puzzle in the original schedule by its number.',
-  date: 'Replay the puzzle the original schedule set for a date.',
+  random: 'A random word from the answer list, played already or not yet. Type guesses with your keyboard or the one below.',
+  today: "Today's puzzle, or the latest one in this site's answer history if today's isn't in it yet.",
+  number: 'Replay any puzzle played so far by its number.',
+  date: 'Replay the puzzle played on a date.',
   secret: 'Type any accepted word, press New game, and hand the device to a friend. The word stays hidden.',
   analyze: 'Replay a game you played elsewhere: type each guess, press Enter, tap the tiles to match the colours you got, then press Enter again.',
 };
@@ -115,23 +117,23 @@ function newGame() {
     game.answer = answers[i];
     game.label = 'a random answer';
   } else if (mode === 'today') {
-    const i = Math.min(Math.max(todayIndex, 0), scheduled - 1);
-    game.answer = answers[i];
-    game.label = `Wordle #${i} (${fmtDate(i)})`;
+    const n = Math.min(Math.max(todayIndex, 0), played - 1);
+    game.answer = answers[history[n]];
+    game.label = `Wordle #${n} (${fmtDate(n)})`;
   } else if (mode === 'number') {
-    const i = Math.min(Math.max(parseInt($('game-number').value || '0', 10), 0), scheduled - 1);
-    $('game-number').value = i;
-    game.answer = answers[i];
-    game.label = `Wordle #${i} (${fmtDate(i)})`;
+    const n = Math.min(Math.max(parseInt($('game-number').value || '0', 10), 0), played - 1);
+    $('game-number').value = n;
+    game.answer = answers[history[n]];
+    game.label = `Wordle #${n} (${fmtDate(n)})`;
   } else if (mode === 'date') {
     const v = $('game-date').value;
     if (v) {
       const [y, m, d] = v.split('-').map(Number);
       const [ey, em, ed] = words.epoch.split('-').map(Number);
-      const i = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ey, em - 1, ed)) / 86400000);
-      if (i < 0 || i >= scheduled) { toast('That date is outside the original schedule'); return; }
-      game.answer = answers[i];
-      game.label = `Wordle #${i} (${fmtDate(i)})`;
+      const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ey, em - 1, ed)) / 86400000);
+      if (n < 0 || n >= played) { toast(`Pick a date from ${fmtDate(0)} to ${fmtDate(played - 1)}`); return; }
+      game.answer = answers[history[n]];
+      game.label = `Wordle #${n} (${fmtDate(n)})`;
     } else { toast('Pick a date first'); return; }
   } else if (mode === 'secret') {
     const s = $('secret').value.trim().toLowerCase();

@@ -2,8 +2,8 @@
 # https://silverxnoise.github.io/wordles/
 #
 # The analysis data the site uses (site/public/data/*.json) is committed to
-# the repository. It is only regenerated, in its own job, when the word lists
-# or the analysis code change. Every other push builds the site from the
+# the repository. It is only regenerated, in its own job, when the word lists,
+# the answer history or the analysis code change. Every other push builds the site from the
 # committed data. Run the workflow by hand with "Regenerate the analysis
 # data" ticked to force a rebuild of the data.
 #
@@ -19,6 +19,7 @@ on:
     paths:
       - 'wordles.json'
       - 'nonwordles.json'
+      - 'history.json'
       - 'analysis/**'
       - 'site/**'
       - '.github/workflows/pages.yml'
@@ -63,7 +64,7 @@ jobs:
           elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # A new branch or rewritten history: nothing reliable to compare with.
             data=true
-          elif git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^(wordles\.json|nonwordles\.json|analysis/.+\.(py|txt))$'; then
+          elif git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^(wordles\.json|nonwordles\.json|history\.json|analysis/.+\.(py|txt))$'; then
             data=true
           else
             data=false

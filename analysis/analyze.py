@@ -7,7 +7,7 @@ Usage (inside the Docker dev container, or any Python 3.11+ with numpy):
 
 Outputs
 -------
-site/public/data/words.json      answers (original schedule, then later answers) + guesses
+site/public/data/words.json      answers, guesses and the answer played each day (history)
 site/public/data/analysis.json   statistics for the exploration pages
 site/public/data/openers.json    opening-guess scores for every accepted word
 site/public/data/strategies.json solver simulations and per-answer difficulty
@@ -25,6 +25,7 @@ import json
 import math
 import time
 from collections import Counter, defaultdict
+from datetime import timedelta
 from itertools import combinations
 from pathlib import Path
 
@@ -32,7 +33,7 @@ import numpy as np
 
 import information as info
 from solver import Solver, cost_table, fit_cost, summarize
-from wordle import ALL_GREEN, EPOCH, N_PATTERNS, ROOT, encode, full_matrix, load_lists, puzzle_date, scheduled_count
+from wordle import ALL_GREEN, EPOCH, N_PATTERNS, ROOT, encode, full_matrix, load_history, load_lists, schedule_followed_until, scheduled_count
 
 OUT = ROOT / "site" / "public" / "data"
 ABC = "abcdefghijklmnopqrstuvwxyz"
@@ -396,9 +397,14 @@ def main() -> None:
     nA = len(answers)
     nS = scheduled_count(answers)
     widx = {w: i for i, w in enumerate(words)}
-    log(f"{nA} answers ({nS} in the original schedule), {len(guesses)} other accepted guesses")
+    log(f"{nA} answers ({nS} on the original list), {len(guesses)} other accepted guesses")
 
-    (OUT / "words.json").write_text(json.dumps({"epoch": EPOCH.isoformat(), "scheduled": nS, "answers": answers, "guesses": guesses}, separators=(",", ":")))
+    played = load_history(ROOT, answers)
+    editor_from = schedule_followed_until(played, answers)
+    aidx = {w: i for i, w in enumerate(answers)}
+    history = [aidx[w] for w in played]  # history[n] = answer index of Wordle #n
+    log(f"{len(played)} puzzles played so far")
+    (OUT / "words.json").write_text(json.dumps({"epoch": EPOCH.isoformat(), "scheduled": nS, "answers": answers, "guesses": guesses, "history": history}, separators=(",", ":")))
 
     log("building the pattern matrix")
     M = full_matrix()
@@ -512,7 +518,10 @@ def main() -> None:
     analysis = {
         "counts": {"answers": nA, "guesses": len(guesses), "total": len(words),
                    "scheduled": nS, "added": nA - nS,
-                   "firstDate": puzzle_date(0).isoformat(), "lastDate": puzzle_date(nS - 1).isoformat()},
+                   "played": len(played), "playedWords": len(set(played)), "repeats": len(played) - len(set(played)),
+                   "firstDate": EPOCH.isoformat(),
+                   "lastPlayed": (EPOCH + timedelta(days=len(played) - 1)).isoformat() if played else None,
+                   "editorFrom": editor_from, "editorFromDate": (EPOCH + timedelta(days=editor_from)).isoformat()},
         "letters": {"answers": letter_stats(answers), "guesses": letter_stats(guesses)},
         "structure": {"answers": structure_stats(answers), "guesses": structure_stats(guesses)},
         "suffixes": suffix_stats(answers, guesses),
@@ -556,14 +565,15 @@ def write_report(a: dict, sims: list[dict], cost_a: float, cost_b: float) -> Non
         "",
         "## The lists",
         "",
-        f"- **{a['counts']['answers']:,} answers** (`wordles.json`): the {a['counts']['scheduled']:,} the original game scheduled, "
-        f"in order from Wordle #0 (*cigar*, {a['counts']['firstDate']}) to #{a['counts']['scheduled'] - 1} ({a['counts']['lastDate']}), "
-        f"then {a['counts']['added']:,} more that the NYT's editors have picked since 2023, in the order they were first played.",
+        f"- **{a['counts']['answers']:,} answers** (`wordles.json`): the {a['counts']['scheduled']:,} words of the original game's answer list, in its order, "
+        f"then {a['counts']['added']:,} words the NYT has used as answers that were not on that list, in the order they were first played.",
         f"- **{a['counts']['guesses']:,} other accepted guesses** (`nonwordles.json`). The two lists never overlap, "
         f"so {a['counts']['total']:,} words are accepted in total.",
-        "- The New York Times has edited the answer list since buying the game and now picks answers by hand, "
-        "so the dates here are the original schedule built into the game's code, not necessarily what the NYT showed on that day. "
-        "The later answers have no date in the lists.",
+        f"- **{a['counts']['played']:,} puzzles played** (`history.json`) from Wordle #0 (*cigar*, {a['counts']['firstDate']}) "
+        f"to #{a['counts']['played'] - 1} ({a['counts']['lastPlayed']}), using {a['counts']['playedWords']:,} different words "
+        f"({a['counts']['repeats']} answers have been used twice).",
+        f"- The answers followed the original list's order, apart from a few words the NYT dropped, through Wordle #{a['counts']['editorFrom'] - 1}. "
+        f"From #{a['counts']['editorFrom']} ({a['counts']['editorFromDate']}) the NYT's editor has chosen them.",
         "",
         "## Letters",
         "",
