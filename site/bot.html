@@ -47,6 +47,7 @@
               </div>
               <div class="form-row" style="justify-content:space-between">
                 <label class="switch" title="Hints you find must be used in later guesses, as in the NYT's hard mode"><input type="checkbox" id="hard" /> Hard mode</label>
+                <label class="switch" title="The bot only suggests words that fit every clue: no ruled-out letters, greens kept in place, yellows moved"><input type="checkbox" id="clues" checked /> Bot sticks to the clues</label>
                 <label class="field" style="flex-direction:row;align-items:center;gap:.4rem">Answers could be
                   <select id="pool">
                     <option value="answers">the 2,309 answers</option>
@@ -93,6 +94,7 @@
               </select>
             </label>
             <label class="switch"><input type="checkbox" id="lab-hard" /> Hard mode</label>
+            <label class="switch" title="Only guess words that fit every clue so far"><input type="checkbox" id="lab-clues" checked /> Only guesses that fit the clues</label>
             <button class="btn" type="submit" id="lab-run">Run simulation</button>
           </form>
           <div id="lab-progress" hidden style="margin-top:1rem">
@@ -116,6 +118,8 @@
           <p>The bot starts from the 2,309 answers in the original game. Every coloured row removes the answers that would not have produced those colours. Switch “Answers could be” to “any of 12,947 words” to make the bot assume nothing about the answer list; this is much slower and much harder.</p>
           <h3>Choosing a guess</h3>
           <p>For each of the 12,947 accepted words, the bot works out how the possible answers would split by colour pattern. It then estimates how many guesses you would still need: one for this guess, plus <i>h(n)</i> more for each group of <i>n</i> answers that could be left, weighted by how likely that group is. The curve <i id="cost-formula">h(n)</i> was fitted from thousands of positions in the bot's own games (with <i>h</i>(1) = 1 and <i>h</i>(2) = 1.5). The guess with the lowest estimate is the bot's pick, preferring a possible answer when two are equal.</p>
+          <h3>Sticking to the clues</h3>
+          <p>With <b>Bot sticks to the clues</b> on (the default), the bot only suggests words that fit everything you've learned so far: no grey letters, every green in its place, and every yellow letter moved somewhere new. Every suggestion could then be the answer, or at least looks like it. Turn it off to let the bot also play “probe” words that use ruled-out letters to split the remaining answers faster. Those are often the strongest moves, which is how the NYT's bot sometimes plays too, and the lab shows what each approach costs over all 2,309 answers. Skill is always measured against the bot's pick in the mode you've chosen.</p>
           <h3>Skill</h3>
           <p>Skill compares your guess with the bot's pick: <b>99 × e<sup>−2.2 × (your estimate − bot's estimate)</sup></b>. Matching the bot scores 99; a guess that costs a tenth of a guess more scores about 79; half a guess more scores about 33.</p>
           <h3>Luck</h3>

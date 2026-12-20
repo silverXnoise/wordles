@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { evaluateGuess, luckScore, partition, rankGuesses, skillScore } from '../src/core/bot.js';
+import { consistentGuesses, evaluateGuess, filterRemaining, luckScore, partition, rankGuesses, skillScore } from '../src/core/bot.js';
 import {
   costTable,
   encodeWords,
@@ -112,4 +112,31 @@ describe('bot', () => {
     expect(puzzleDate('2021-06-19', 0).toISOString().slice(0, 10)).toBe('2021-06-19');
     expect(answers[219]).toBe('knoll');
   });
+
+  it('sticks to the clues when asked: no ruled-out letters, greens and yellows kept', () => {
+    for (const [answer, guesses] of [['tight', ['salet']], ['bound', ['crane', 'pilot']], ['knoll', ['crane']], ['eerie', ['geese']]]) {
+      const history = guesses.map((g) => ({ g: words.indexOf(g), pattern: score(g, answer) }));
+      let rem = remaining;
+      for (const h of history) rem = filterRemaining(codes, rem, h.g, h.pattern);
+      const allowed = consistentGuesses(codes, words.length, history);
+      // Every remaining answer fits the clues, so it is always allowed.
+      for (const a of rem) expect(allowed).toContain(a);
+      const top = rankGuesses(codes, allowed, rem, cost, 10);
+      expect(top.length).toBeGreaterThan(0);
+      for (const t of top) {
+        const w = words[t.index];
+        for (const { g, pattern } of history) {
+          const prev = words[g];
+          const tiles = [0, 1, 2, 3, 4].map((i) => Math.floor(pattern / 3 ** i) % 3);
+          tiles.forEach((s2, i) => {
+            if (s2 === 2) expect(w[i]).toBe(prev[i]); // green kept in place
+            if (s2 === 1) { expect(w).toContain(prev[i]); expect(w[i]).not.toBe(prev[i]); } // yellow moved
+            const usedElsewhere = tiles.some((u, j) => u > 0 && prev[j] === prev[i]);
+            if (s2 === 0 && !usedElsewhere) expect(w).not.toContain(prev[i]); // grey letter ruled out
+          });
+        }
+      }
+    }
+  });
 });
+

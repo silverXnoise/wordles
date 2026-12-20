@@ -1,7 +1,7 @@
 // Web Worker: the WordleBot analysis and the Strategy Lab simulations run
 // here so the page stays smooth while millions of patterns are scored.
 
-import { evaluateGuess, filterRemaining, luckScore, partition, rankGuesses, skillScore } from '../core/bot.js';
+import { consistentGuesses, evaluateGuess, filterRemaining, luckScore, partition, rankGuesses, skillScore } from '../core/bot.js';
 import { ALL_GREEN, costTable, encodeWords, hardModeMask, hardModeViolation, scoreCodes } from '../core/wordle.js';
 
 let words, codes, nA, W, index, cost, openers;
@@ -29,8 +29,15 @@ async function init({ base }) {
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-function allowedFor(history, hard) {
-  if (!hard || history.length === 0) return range(W);
+/**
+ * Guesses the bot may pick. With `clues` on, only words that fit every clue
+ * so far (no ruled-out letters, greens kept in place, yellows reused
+ * elsewhere). Otherwise any accepted word, limited by hard mode if it is on.
+ */
+function allowedFor(history, hard, clues = false) {
+  if (history.length === 0) return range(W);
+  if (clues) return consistentGuesses(codes, W, history.map((h) => ({ g: index.get(h.guess), pattern: h.pattern })));
+  if (!hard) return range(W);
   const mask = hardModeMask(codes, W, history);
   const out = [];
   for (let i = 0; i < W; i++) if (mask[i]) out.push(i);
@@ -38,13 +45,13 @@ function allowedFor(history, hard) {
 }
 
 /** Remaining answers and the bot's ranking for a position, cached. */
-function state(history, hard, pool) {
-  const key = `${pool}|${hard ? 1 : 0}|${history.map((h) => h.guess + h.pattern).join(',')}`;
+function state(history, hard, pool, clues = false) {
+  const key = `${pool}|${hard ? 1 : 0}|${clues ? 1 : 0}|${history.map((h) => h.guess + h.pattern).join(',')}`;
   if (stateCache.has(key)) return stateCache.get(key);
   let remaining;
   if (history.length === 0) remaining = range(pool === 'all' ? W : nA);
   else {
-    const prev = state(history.slice(0, -1), hard, pool);
+    const prev = state(history.slice(0, -1), hard, pool, clues);
     const last = history[history.length - 1];
     remaining = filterRemaining(codes, prev.remaining, index.get(last.guess), last.pattern);
   }
@@ -64,7 +71,12 @@ function state(history, hard, pool) {
   } else if (remaining.length === 0) {
     top = [];
   } else {
-    top = rankGuesses(codes, allowedFor(history, hard), remaining, cost, 10);
+    let allowed = allowedFor(history, hard, clues);
+    // With "any answer" as the pool every fitting word is also a candidate, so
+    // the list is never empty; with the answer list it always holds the
+    // remaining answers. Fall back to everything just in case.
+    if (!allowed.length) allowed = range(W);
+    top = rankGuesses(codes, allowed, remaining, cost, 10);
   }
   const s = { remaining, top };
   stateCache.set(key, s);
@@ -72,8 +84,8 @@ function state(history, hard, pool) {
   return s;
 }
 
-function metricsFor(history, hard, pool, guess) {
-  const s = state(history, hard, pool);
+function metricsFor(history, hard, pool, guess, clues) {
+  const s = state(history, hard, pool, clues);
   const g = index.get(guess);
   if (g === undefined) return { error: 'Not in the word list' };
   if (s.remaining.length === 0) return { error: 'No possible answers fit these colours' };
@@ -85,16 +97,17 @@ function metricsFor(history, hard, pool, guess) {
     best: best ? { word: words[best.index], ...best } : null,
     isCandidate: s.remaining.includes(g),
     hardViolation: hard ? hardModeViolation(history, guess) : null,
+    fitsClues: history.every((h) => scoreCodes(codes, index.get(h.guess), g) === h.pattern),
     before: s.remaining.length,
   };
 }
 
-function analyze({ history, hard, pool }) {
+function analyze({ history, hard, pool, clues }) {
   const steps = [];
   for (let i = 0; i < history.length; i++) {
     const prior = history.slice(0, i);
     const { guess, pattern } = history[i];
-    const s = state(prior, hard, pool);
+    const s = state(prior, hard, pool, clues);
     const g = index.get(guess);
     const before = s.remaining.length;
     if (before === 0) {
@@ -120,7 +133,7 @@ function analyze({ history, hard, pool }) {
       isCandidate: s.remaining.includes(g),
     });
   }
-  const now = state(history, hard, pool);
+  const now = state(history, hard, pool, clues);
   return {
     steps,
     remaining: now.remaining.slice(0, 500).map((i) => words[i]),
@@ -130,12 +143,12 @@ function analyze({ history, hard, pool }) {
 }
 
 /** How the bot itself would play a given answer. */
-function botPath({ answer, hard, pool, opener }) {
+function botPath({ answer, hard, pool, opener, clues }) {
   const a = index.get(answer);
   const history = [];
   const path = [];
   for (let turn = 0; turn < 10; turn++) {
-    const s = state(history, hard, pool);
+    const s = state(history, hard, pool, clues);
     let g;
     if (turn === 0 && opener && index.has(opener)) g = index.get(opener);
     else g = s.top[0]?.index;
@@ -163,7 +176,7 @@ function buildTable(id) {
   }
 }
 
-function simulate({ opener, heuristic, hard }, id) {
+function simulate({ opener, heuristic, hard, clues }, id) {
   buildTable(id);
   const colOf = range(W); // answers are the first nA words, so column = index
   const opts = { table, nCols: nA, colOf };
@@ -180,7 +193,7 @@ function simulate({ opener, heuristic, hard }, id) {
 
   const choose = (remaining, history) => {
     if (remaining.length <= 2) return remaining[0];
-    const allowed = hard ? allowedFor(history, true) : all;
+    const allowed = clues || hard ? allowedFor(history, hard, clues) : all;
     const isCand = new Uint8Array(W);
     for (const a of remaining) isCand[a] = 1;
     let best = -1;
@@ -244,6 +257,7 @@ function simulate({ opener, heuristic, hard }, id) {
     opener,
     heuristic,
     hard,
+    clues: !!clues,
     mean: sum / nA,
     max: Math.max(...result),
     fails: Array.from(result).filter((x) => x > 6).length,
@@ -261,7 +275,7 @@ self.onmessage = async (e) => {
     let out;
     if (type === 'init') out = await init(args);
     else if (type === 'analyze') out = analyze(args);
-    else if (type === 'metrics') out = metricsFor(args.history, args.hard, args.pool, args.guess);
+    else if (type === 'metrics') out = metricsFor(args.history, args.hard, args.pool, args.guess, args.clues);
     else if (type === 'botPath') out = botPath(args);
     else if (type === 'simulate') out = simulate(args, id);
     else throw new Error(`Unknown request ${type}`);

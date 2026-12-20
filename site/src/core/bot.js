@@ -71,6 +71,21 @@ export function partition(codes, g, remaining) {
   return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]);
 }
 
+/**
+ * Indexes of every word that fits all the clues so far: guessing it would
+ * have produced exactly the colours seen. Such a guess reuses every green in
+ * place, keeps every yellow (somewhere else) and contains no ruled-out letter.
+ * `history` holds {g: word index, pattern}.
+ */
+export function consistentGuesses(codes, nWords, history) {
+  const out = [];
+  outer: for (let w = 0; w < nWords; w++) {
+    for (const { g, pattern } of history) if (scoreCodes(codes, g, w) !== pattern) continue outer;
+    out.push(w);
+  }
+  return out;
+}
+
 export function filterRemaining(codes, remaining, g, pattern) {
   const out = [];
   for (const a of remaining) if (scoreCodes(codes, g, a) === pattern) out.push(a);

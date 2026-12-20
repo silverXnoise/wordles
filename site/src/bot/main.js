@@ -79,6 +79,7 @@ const game = {
   coloring: null, // analyse mode: tile states being set for the typed row
   done: false,
   hard: false,
+  clues: true,
   pool: 'answers',
   analysis: null,
 };
@@ -100,6 +101,7 @@ function newGame() {
   game.coloring = null;
   game.done = false;
   game.hard = $('hard').checked;
+  game.clues = $('clues').checked;
   game.pool = $('pool').value;
   game.answer = null;
   game.label = '';
@@ -158,6 +160,7 @@ $('hard').addEventListener('change', () => {
   refresh();
 });
 $('pool').addEventListener('change', () => { game.pool = $('pool').value; refresh(); });
+$('clues').addEventListener('change', () => { game.clues = $('clues').checked; refresh(); });
 $('game-number').addEventListener('change', () => { $('mode').value = 'number'; newGame(); });
 $('game-date').addEventListener('change', () => { $('mode').value = 'date'; newGame(); });
 
@@ -239,8 +242,9 @@ function paintKeyboard() {
 }
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const tag = document.activeElement?.tagName;
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+  const a = document.activeElement;
+  // Let text fields and menus have their keys; switches (checkboxes) don't need them.
+  if (a && (a.tagName === 'SELECT' || a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'))) return;
   if ($('panel-play').hidden) return;
   if (e.key === 'Enter') { if (document.activeElement?.tagName === 'BUTTON' && !document.activeElement.dataset.key) return; e.preventDefault(); press('Enter'); }
   else if (e.key === 'Backspace') press('Delete');
@@ -321,7 +325,7 @@ async function preview() {
   if (!valid.has(g)) { host.innerHTML = '<span class="badge bad">Not in word list</span>'; return; }
   host.innerHTML = '<span class="spinner"></span>';
   previewTimer = setTimeout(async () => {
-    const m = await call('metrics', { history: game.history, hard: game.hard, pool: game.pool, guess: g });
+    const m = await call('metrics', { history: game.history, hard: game.hard, pool: game.pool, guess: g, clues: game.clues });
     if (game.input !== g) return;
     if (m.error) { host.innerHTML = `<span class="badge bad">${m.error}</span>`; return; }
     host.innerHTML = '';
@@ -331,6 +335,7 @@ async function preview() {
       el('span', {}, '· leaves ~', el('span', { class: 'k', text: m.expected < 10 ? m.expected.toFixed(1) : fmt(m.expected) }), ` of ${fmt(m.before)}`),
       el('span', { class: 'muted', text: `· ${m.entropy.toFixed(2)} bits` }),
       m.isCandidate ? el('span', { class: 'badge ok', text: 'could be it' }) : el('span', { class: 'badge', text: "can't be it" }),
+      game.history.length && !m.fitsClues ? el('span', { class: 'badge warn', text: 'ignores a clue' }) : '',
       m.best && m.best.word !== g ? el('span', { class: 'muted small', html: `Bot: <b>${m.best.word.toUpperCase()}</b>` }) : el('span', { class: 'badge ok', text: "bot's pick" }),
     );
   }, 120);
@@ -393,7 +398,7 @@ function stepCard(s, turn) {
 
 async function refresh() {
   $('suggestions').innerHTML = '<span class="spinner"></span> <span class="muted small">Thinking…</span>';
-  const res = await call('analyze', { history: game.history, hard: game.hard, pool: game.pool });
+  const res = await call('analyze', { history: game.history, hard: game.hard, pool: game.pool, clues: game.clues });
   game.analysis = res;
   // Steps, newest first
   const steps = $('steps');
@@ -418,7 +423,8 @@ async function refresh() {
       el('span', { class: 'mono faint', text: `${i + 1}` }),
       el('span', {}, el('b', { class: 'mono', text: s.word.toUpperCase() }), ' ', s.isCandidate ? el('span', { class: 'badge ok', text: 'possible' }) : ''),
       el('span', { class: 'meta', text: `${s.steps.toFixed(2)} steps · ~${s.expected < 10 ? s.expected.toFixed(1) : fmt(s.expected)} left · ${s.entropy.toFixed(2)} bits` }))));
-    $('suggest-note').textContent = res.nRemaining <= 2 ? 'Down to one or two: just guess a possible answer.' : `Ranked from all ${game.hard && game.history.length ? 'hard-mode-legal' : 'accepted'} words. Tap one to try it.`;
+    const from = !game.history.length ? 'all accepted words' : game.clues ? 'words that fit every clue so far' : game.hard ? 'hard-mode-legal words, including probes with ruled-out letters' : 'all accepted words, including probes with ruled-out letters';
+    $('suggest-note').textContent = res.nRemaining <= 2 ? 'Down to one or two: just guess a possible answer.' : `Ranked from ${from}. Tap one to try it.`;
   }
   if (game.done) showSummary(res);
   preview();
@@ -440,8 +446,8 @@ async function showSummary(res) {
     el('div', { class: 'gauges' }, gauge(skill, 'Avg skill'), gauge(luck, 'Avg luck')),
   );
   if (answer) {
-    const path = (await call('botPath', { answer, hard: game.hard, pool: game.pool })).path;
-    const pathOpen = (await call('botPath', { answer, hard: game.hard, pool: game.pool, opener: game.history[0].guess })).path;
+    const path = (await call('botPath', { answer, hard: game.hard, pool: game.pool, clues: game.clues })).path;
+    const pathOpen = (await call('botPath', { answer, hard: game.hard, pool: game.pool, clues: game.clues, opener: game.history[0].guess })).path;
     const row = (p) => el('div', { style: { display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '.3rem' } }, ...p.map((x) => tiles(x.guess, patternToTiles(x.pattern), 'xs')));
     box.append(
       el('p', { style: { margin: '.8rem 0 0' }, html: `The bot solves ${game.label ? game.label : 'this'} in <b>${path.length}</b>:` }), row(path),
@@ -470,13 +476,14 @@ $('lab-form').addEventListener('submit', async (e) => {
   if (!valid.has(op)) { toast('The opener has to be an accepted word'); return; }
   const heuristic = $('lab-heuristic').value;
   const hard = $('lab-hard').checked;
+  const clues = $('lab-clues').checked;
   $('lab-run').disabled = true;
   $('lab-progress').hidden = false;
   const bar = $('lab-progress').querySelector('span');
   bar.style.width = '0';
   $('lab-phase').textContent = 'Starting…';
   try {
-    const res = await call('simulate', { opener: op, heuristic, hard }, (p) => {
+    const res = await call('simulate', { opener: op, heuristic, hard, clues }, (p) => {
       $('lab-phase').textContent = `${p.phase}… ${Math.round(p.value * 100)}%`;
       bar.style.width = `${p.value * 100}%`;
     });
@@ -497,7 +504,7 @@ function showLab(r) {
   const host = $('lab-results');
   host.innerHTML = '';
   const c1 = el('div', { class: 'card' },
-    el('h3', { html: `${r.opener.toUpperCase()} <span class="badge">${HEUR[r.heuristic]}</span> ${r.hard ? '<span class="badge warn">hard</span>' : ''}` }),
+    el('h3', { html: `${r.opener.toUpperCase()} <span class="badge">${HEUR[r.heuristic]}</span> ${r.hard ? '<span class="badge warn">hard</span>' : ''} ${r.clues ? '<span class="badge ok">fits clues</span>' : ''}` }),
     el('div', { class: 'stats', style: { margin: '.4rem 0 1rem' } },
       el('div', { class: 'stat' }, el('b', { text: r.mean.toFixed(3) }), el('span', { text: 'average guesses' })),
       el('div', { class: 'stat' }, el('b', { text: r.max }), el('span', { text: 'worst game' })),
@@ -553,13 +560,13 @@ function drawLeaderboard() {
   const rows = [...strategies.simulations.map((s) => ({ ...s, mine: false })), ...labRuns.map((s) => ({ ...s, mine: true }))].sort((a, b) => a.mean - b.mean);
   const w = host.clientWidth || 600;
   const rowH = 26;
-  const m = { l: 190, r: 70 };
+  const m = { l: 230, r: 70 };
   host.innerHTML = '';
-  const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${w} ${rows.length * rowH + 8}`).attr('role', 'img').attr('aria-label', rows.map((r) => `${r.opener} ${HEUR[r.heuristic]}${r.hard ? ' hard' : ''}: ${r.mean.toFixed(3)}`).join('; '));
+  const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${w} ${rows.length * rowH + 8}`).attr('role', 'img').attr('aria-label', rows.map((r) => `${r.opener} ${HEUR[r.heuristic]}${r.hard ? ' hard' : ''}${r.clues ? ' fits clues' : ''}: ${r.mean.toFixed(3)}`).join('; '));
   const x = d3.scaleLinear([3.3, d3.max(rows, (r) => r.mean) + 0.05], [m.l, w - m.r]);
   const g = svg.selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${i * rowH + 4})`);
   g.append('text').attr('x', m.l - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('fill', (d) => (d.mine ? cssVar('--accent-2') : cssVar('--text'))).style('font-size', '12px').style('font-family', 'var(--font-mono)')
-    .text((d) => `${d.mine ? '★ ' : ''}${d.opener.toUpperCase()} · ${HEUR[d.heuristic]}${d.hard ? ' · hard' : ''}`);
+    .text((d) => `${d.mine ? '★ ' : ''}${d.opener.toUpperCase()} · ${HEUR[d.heuristic]}${d.hard ? ' · hard' : ''}${d.clues ? ' · clues' : ''}`);
   g.append('rect').attr('x', m.l).attr('y', 4).attr('height', rowH - 8).attr('rx', 4).attr('fill', (d) => (d.mine ? cssVar('--accent-2') : d.hard ? cssVar('--yellow') : cssVar('--green'))).attr('width', (d) => Math.max(2, x(d.mean) - m.l));
   g.append('text').attr('x', (d) => x(d.mean) + 6).attr('y', rowH / 2).attr('dy', '0.35em').attr('fill', 'var(--muted)').style('font-size', '11px').text((d) => `${d.mean.toFixed(3)}${d.fails ? ` · ${d.fails}✗` : ''}`);
 }
