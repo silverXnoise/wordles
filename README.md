@@ -65,11 +65,14 @@ This branch adds an analysis of both word lists and a browser-based exploration 
 | Path | What it is |
 |---|---|
 | `analysis/wordle.py` | Feedback rules (including repeated letters), pattern matrices, hard-mode check |
+| `analysis/information.py` | Information theory: bits, entropy, two-step openers, redundancy, luck in bits (see `docs/entropy.md`) |
 | `analysis/solver.py` | Greedy WordleBot-style solver used for strategies and difficulty |
 | `analysis/analyze.py` | Runs every analysis and writes `site/public/data/*.json` |
 | `analysis/REPORT.md` | Written summary of the findings (generated) |
-| `site/` | The website: `index.html` (11-chapter exploration) and `bot.html` (guess tester and strategy lab), built with Vite, d3 and three.js |
-| `Dockerfile`, `compose.yaml` | Development environment with Python, numpy, Node and npm |
+| `site/` | The website: `index.html` (12-chapter exploration) and `bot.html` (guess tester and strategy lab), built with Vite, d3 and three.js |
+| `docs/entropy.md` | A short report on using information entropy to analyse Wordle, with sources |
+| `workspace/` | Jupyter notebooks and Octave/MATLAB scripts that reproduce the site's analyses and charts (see `workspace/README.md`) |
+| `Dockerfile`, `compose.yaml` | Development environment with Python, numpy, Node and npm, plus a larger image with JupyterLab and Octave for `workspace/` |
 | `.github/workflows/pages.yml` | Builds the site and deploys it to GitHub Pages; reruns the analysis only when `wordles.json`, `nonwordles.json` or the analysis code change (or when run by hand with “Regenerate the analysis data” ticked) |
 
 ### Using the Docker environment on Windows
@@ -86,6 +89,8 @@ This branch adds an analysis of both word lists and a browser-based exploration 
    docker compose run --rm build       # production build into site\dist
    docker compose up preview           # serve the production build at http://localhost:4173/wordles/
    docker compose run --rm dev         # a bash shell with python, numpy, node and npm
+   docker compose up notebooks         # JupyterLab with the workspace notebooks at http://127.0.0.1:8888 (larger image)
+   docker compose run --rm octave      # Octave with the workspace scripts (same larger image)
    ```
 
 The repository is mounted into the container, so edits you make in Windows show up immediately; the site server polls for changes because file-change events don't cross from Windows into Linux containers. `node_modules` lives in a Docker volume, so it never collides with anything on the Windows side. If Git converts line endings, `.gitattributes` keeps files as LF.

@@ -90,6 +90,7 @@
               <select id="lab-heuristic">
                 <option value="steps">Fewest expected steps (WordleBot-like)</option>
                 <option value="entropy">Most information (bits)</option>
+                <option value="information">Information + chance it's right (3Blue1Brown)</option>
                 <option value="expected">Smallest expected group</option>
               </select>
             </label>
@@ -128,10 +129,13 @@
           <p>Like the NYT, hard mode requires every green letter to stay in its place and every revealed yellow or green letter to appear again. It does not stop you reusing a grey letter or putting a yellow in the same spot. The bot follows the same rule when it plays hard mode.</p>
           <h3>Information, groups and the rest</h3>
           <ul>
-            <li><b>Bits</b>: how much a guess tells you on average. Each bit halves the possible answers.</li>
+            <li><b>Bits</b>: how much a guess tells you on average (its entropy, −Σ <i>p</i> log<sub>2</sub> <i>p</i> over its colour patterns). Each bit halves the possible answers.</li>
+            <li><b>Bits gained</b>: what the colours you actually saw told you, log<sub>2</sub>(answers before ÷ answers after). Lucky colours give more than the guess was worth on average, unlucky ones less. Finding one answer out of <span data-count="answers">2,400</span> always takes log<sub>2</sub> <span data-count="answers">2,400</span> bits in total, about 11.2.</li>
             <li><b>Avg left</b>: the expected number of answers remaining after the guess.</li>
             <li><b>Groups</b>: how many different colour patterns the guess can produce (at most 243).</li>
           </ul>
+          <h3>The lab's strategies</h3>
+          <p><b>Fewest expected steps</b> is the method above. <b>Most information</b> always plays the guess with the most bits, as in Cameron Abbasian's paper on information entropy and 3Blue1Brown's first Wordle solver. <b>Information + chance it's right</b> is 3Blue1Brown's second solver: it adds the chance that the guess is the answer and turns the bits it leaves unresolved back into guesses with the same <i>h</i> curve. <b>Smallest expected group</b> minimises the average number of answers left. The ideas, sources and results are written up in <a href="https://github.com/silverXnoise/wordles/blob/data-analysis/docs/entropy.md">docs/entropy.md</a>.</p>
           <p class="small muted">All of this runs in a Web Worker in your browser. The same algorithm in Python lives in <code>analysis/solver.py</code> and produced the precomputed numbers on the explore page.</p>
         </div>
       </section>

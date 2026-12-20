@@ -20,6 +20,7 @@
       <a href="#pairs">Letter pairs</a>
       <a href="#galaxy">Word galaxy</a>
       <a href="#openers">Openers</a>
+      <a href="#information">Information</a>
       <a href="#traps">Traps</a>
       <a href="#difficulty">Difficulty</a>
       <a href="#timeline">Timeline</a>
@@ -145,8 +146,26 @@
         </div>
       </section>
 
-      <section class="chapter" id="traps" aria-labelledby="h-traps">
+      <section class="chapter" id="information" aria-labelledby="h-information">
         <span class="kicker">Chapter 8</span>
+        <h2 id="h-information">Bits of information</h2>
+        <p class="lede">Every guess asks a question and the colours answer it. Claude Shannon's information theory measures those answers in <b>bits</b>: each bit halves the answers that could still be right. This is how the best Wordle bots think, and it says a lot about the words themselves.</p>
+        <div class="card reveal">
+          <div class="stats" id="info-stats"></div>
+          <div id="info-example" style="margin-top:1.2rem"></div>
+        </div>
+        <div class="grid two" style="margin-top:1rem">
+          <div class="card reveal"><h3>How much each letter tells you</h3><div class="chart" id="letter-bits"></div><div class="legend"><span><i style="background:var(--accent)"></i>On its own</span><span><i style="background:var(--green)"></i>Knowing the letters before it</span></div><p class="small muted" id="letter-bits-note"></p></div>
+          <div class="card reveal"><h3>Where the bot's bits come from</h3><p class="small muted" id="turn-bits-note"></p><div class="chart" id="turn-bits"></div><h4 class="small muted" style="margin:1rem 0 .3rem">Luck on the first guess, in bits</h4><div class="chart" id="luck-bits"></div></div>
+        </div>
+        <div class="grid two" style="margin-top:1rem">
+          <div class="card reveal"><h3>Looking two guesses ahead</h3><div class="scroll-x" id="two-step"></div></div>
+          <div class="card reveal"><h3>Bots and people</h3><p class="muted small">Average guesses to solve. The bots play all <span data-count="answers">2,400</span> answers; the people are shared scores from 2022.</p><div class="chart" id="bots-people"></div><div class="legend"><span><i style="background:var(--green)"></i>Bot</span><span><i style="background:var(--yellow)"></i>Bot using bits</span><span><i style="background:var(--accent)"></i>Perfect play</span><span><i style="background:var(--accent-2)"></i>People</span></div><p class="note">Perfect play is from an exact solution on the old 2,315-word list, so it is not strictly comparable. The people's averages come from scores posted on Twitter, which skew towards good games. Sources are in <a href="https://github.com/silverXnoise/wordles/blob/data-analysis/docs/entropy.md">docs/entropy.md</a>.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="traps" aria-labelledby="h-traps">
+        <span class="kicker">Chapter 9</span>
         <h2 id="h-traps">Traps</h2>
         <p class="lede">Get four greens on ?IGHT and you could still need five more guesses. These families of answers differ by a single letter, and they are where streaks go to die, especially in hard mode.</p>
         <div class="grid three" id="families"></div>
@@ -164,7 +183,7 @@
       </section>
 
       <section class="chapter" id="difficulty" aria-labelledby="h-difficulty">
-        <span class="kicker">Chapter 9</span>
+        <span class="kicker">Chapter 10</span>
         <h2 id="h-difficulty">How hard is each answer?</h2>
         <p class="lede">A bot played all <span data-count="answers">2,400</span> answers, in normal and hard mode. Here's how many guesses it needed, and which words gave it the most trouble.</p>
         <div class="grid two">
@@ -175,7 +194,7 @@
       </section>
 
       <section class="chapter" id="timeline" aria-labelledby="h-timeline">
-        <span class="kicker">Chapter 10</span>
+        <span class="kicker">Chapter 11</span>
         <h2 id="h-timeline">The original schedule</h2>
         <p class="lede">The original answer list is in order: one word a day from <b>cigar</b> on 19 June 2021. Answers the NYT added later are listed after it. Each square is a day, coloured by how hard the bot found that answer. Future days stay hidden unless you ask.</p>
         <div class="card reveal">
@@ -190,7 +209,7 @@
       </section>
 
       <section class="chapter" id="oddities" aria-labelledby="h-oddities">
-        <span class="kicker">Chapter 11</span>
+        <span class="kicker">Chapter 12</span>
         <h2 id="h-oddities">Oddities and fun facts</h2>
         <p class="lede">Palindromes, vowel-less words, alphabet-ordered answers and other curiosities. Tap a card to flip it.</p>
         <div class="facts" id="facts"></div>

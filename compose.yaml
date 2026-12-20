@@ -6,13 +6,17 @@
 #   docker compose run --rm build      # production build into site/dist
 #   docker compose up preview          # serve site/dist at http://localhost:4173/wordles/
 #   docker compose run --rm dev        # a shell with Python, numpy, Node and npm
+#   docker compose up notebooks        # JupyterLab with the workspace notebooks at http://localhost:8888
+#   docker compose run --rm octave     # Octave with the workspace scripts
 #
 # The repository is mounted into the container, so edits on the host show up
 # straight away. node_modules lives in a named volume so the Windows/macOS
 # host's own node_modules (if any) never clashes with the Linux one.
 
 x-dev: &dev
-  build: .
+  build:
+    context: .
+    target: dev
   image: wordles-dev
   working_dir: /workspace
   volumes:
@@ -54,6 +58,30 @@ services:
     command: bash -c "cd site && npm run preview -- --host 0.0.0.0"
     ports:
       - "4173:4173"
+
+  # The analysis workspace (workspace/README.md). Uses the larger "workspace"
+  # image with JupyterLab, plotly and Octave.
+  notebooks:
+    <<: *dev
+    build:
+      context: .
+      target: workspace
+    image: wordles-workspace
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.root_dir=/workspace/workspace
+    ports:
+      # Only reachable from this computer. Open the link with the token that Jupyter prints.
+      - "127.0.0.1:8888:8888"
+
+  octave:
+    <<: *dev
+    build:
+      context: .
+      target: workspace
+    image: wordles-workspace
+    working_dir: /workspace/workspace/octave
+    command: octave-cli
+    stdin_open: true
+    tty: true
 
 volumes:
   site_node_modules:

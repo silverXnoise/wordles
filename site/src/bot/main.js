@@ -367,6 +367,14 @@ function gauge(value, label) {
   return g;
 }
 
+/** One line on information: bits the colours gave against what the guess was worth. */
+function bitsLine(s) {
+  const diff = s.bits - s.user.entropy;
+  const verdict = Math.abs(diff) < 0.05 ? 'about what it was worth' : diff > 0 ? `${diff.toFixed(2)} more than average` : `${(-diff).toFixed(2)} less than average`;
+  const left = s.after <= 1 ? 'nothing left to learn' : `${s.bitsAfter.toFixed(2)} bits still to learn`;
+  return `<b>Information:</b> these colours told you <b>${s.bits.toFixed(2)} bits</b> (${verdict}), taking you from ${s.bitsBefore.toFixed(2)} to ${left}.`;
+}
+
 function stepCard(s, turn) {
   const card = el('article', { class: 'card step-card', 'aria-label': `Guess ${turn}` });
   const head = el('div', { class: 'step-head' }, el('span', { class: 'turn', text: `#${turn}` }), tiles(s.guess, patternToTiles(s.pattern), 'sm'));
@@ -382,6 +390,7 @@ function stepCard(s, turn) {
   const info = el('div', { style: { flex: '1', minWidth: '14rem' } },
     el('p', { style: { margin: 0 }, html: same ? `<b>You matched the bot.</b>` : `The bot would have played <b>${best ? best.word.toUpperCase() : '—'}</b>${best ? ` (about ${best.expected < 10 ? best.expected.toFixed(1) : fmt(best.expected)} left on average, ${best.steps.toFixed(2)} steps).` : '.'}` }),
     el('p', { class: 'small muted', style: { margin: '.3rem 0 0' }, text: `Your guess: about ${s.user.expected < 10 ? s.user.expected.toFixed(1) : fmt(s.user.expected)} left on average, ${s.user.steps.toFixed(2)} steps, ${s.user.entropy.toFixed(2)} bits, ${s.nGroups} colour patterns.${s.isCandidate ? ' It could have been the answer.' : ''}` }),
+    s.bits !== null && s.bits !== undefined && s.before > 1 ? el('p', { class: 'small', style: { margin: '.3rem 0 0' }, html: bitsLine(s) }) : '',
     s.hardViolation ? el('p', { class: 'small', style: { color: 'var(--danger)', margin: '.3rem 0 0' }, text: `Not allowed in hard mode: ${s.hardViolation}.` }) : '',
   );
   card.append(el('div', { style: { display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' } }, gauges, info));
@@ -452,6 +461,11 @@ async function showSummary(res) {
     el('h3', { text: won ? `Solved in ${game.history.length}` : game.answer ? `The answer was ${game.answer.toUpperCase()}` : 'Game over' }),
     el('div', { class: 'gauges' }, gauge(skill, 'Avg skill'), gauge(luck, 'Avg luck')),
   );
+  const gained = res.steps.filter((x) => x.bits !== null && x.bits !== undefined && x.before > 1);
+  if (won && gained.length && res.steps[0]?.before > 1) {
+    const total = res.steps[0].bitsBefore;
+    box.append(el('p', { class: 'small', style: { margin: '.6rem 0 0' }, html: `Finding one answer out of ${fmt(res.steps[0].before)} takes <b>${total.toFixed(2)} bits</b>. Your guesses collected them like this: ${gained.map((x) => `<span class="mono">${x.guess.toUpperCase()}</span> ${x.bits.toFixed(2)}`).join(' · ')}.` }));
+  }
   if (answer) {
     const path = (await call('botPath', { answer, hard: game.hard, pool: game.pool, clues: game.clues })).path;
     const pathOpen = (await call('botPath', { answer, hard: game.hard, pool: game.pool, clues: game.clues, opener: game.history[0].guess })).path;
@@ -506,7 +520,7 @@ $('lab-form').addEventListener('submit', async (e) => {
   }
 });
 
-const HEUR = { steps: 'fewest steps', entropy: 'most information', expected: 'smallest groups' };
+const HEUR = { steps: 'fewest steps', entropy: 'most information', information: 'information + chance', expected: 'smallest groups' };
 function showLab(r) {
   const host = $('lab-results');
   host.innerHTML = '';

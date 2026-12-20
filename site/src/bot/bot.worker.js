@@ -1,7 +1,7 @@
 // Web Worker: the WordleBot analysis and the Strategy Lab simulations run
 // here so the page stays smooth while millions of patterns are scored.
 
-import { consistentGuesses, evaluateGuess, filterRemaining, luckScore, partition, rankGuesses, skillScore } from '../core/bot.js';
+import { consistentGuesses, evaluateGuess, filterRemaining, informationGained, informationScore, luckScore, partition, rankGuesses, skillScore, uncertaintyBits } from '../core/bot.js';
 import { ALL_GREEN, costTable, encodeWords, hardModeMask, hardModeViolation, scoreCodes } from '../core/wordle.js';
 
 let words, codes, nA, W, index, cost, openers;
@@ -126,6 +126,11 @@ function analyze({ history, hard, pool, clues }) {
       user: m,
       groups: groups.slice(0, 40),
       nGroups: groups.length,
+      // Information (bits): what the colours you saw told you, against what
+      // the guess was worth on average, and the uncertainty before and after.
+      bits: informationGained(before, after),
+      bitsBefore: uncertaintyBits(before),
+      bitsAfter: uncertaintyBits(after),
       skill: best ? skillScore(m.steps, best.steps) : null,
       luck: luckScore(groups, pattern),
       best: s.top.slice(0, 5).map((t) => ({ word: words[t.index], ...t, isCandidate: s.remaining.includes(t.index) })),
@@ -184,6 +189,7 @@ function simulate({ opener, heuristic, hard, clues }, id) {
   const keyOf = {
     steps: (m) => m.steps,
     entropy: (m) => -m.entropy,
+    information: (m, N) => informationScore(m, N, openers.costA, openers.costB),
     expected: (m) => m.expected,
   }[heuristic];
   const all = range(W);
@@ -200,7 +206,7 @@ function simulate({ opener, heuristic, hard, clues }, id) {
     let bestKey = Infinity;
     for (let j = 0; j < allowed.length; j++) {
       const g = allowed[j];
-      const key = keyOf(evaluateGuess(codes, g, remaining, cost, opts)) - isCand[g] * 1e-9;
+      const key = keyOf(evaluateGuess(codes, g, remaining, cost, opts), remaining.length) - isCand[g] * 1e-9;
       if (key < bestKey) {
         bestKey = key;
         best = g;

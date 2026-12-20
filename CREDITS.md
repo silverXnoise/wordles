@@ -28,3 +28,19 @@ All sources were read on December 20, 2026.
 - **December 5, 2026:** ramkrishna3245's list gives *knish*; every other source gives *cress*, which is used here. *knish* stays an accepted guess in `nonwordles.json`.
 - **Mid-day answer changes in 2022:** on February 15, March 30, May 9 and May 10, 2022, some players on an older copy of the game got *agora*, *harry*, *fetus* and *butch*, while the Times' answers were *aroma*, *stove*, *shine* and *gecko*. Only the Times' answers count here, so *agora* was not added to `wordles.json`; it is an accepted guess in `nonwordles.json`.
 - **Puzzle numbers:** the Times numbers puzzles from #0 (*cigar*, June 19, 2021), so December 20, 2026 is #2010. ramkrishna3245's list numbers from 1, so its numbers are one higher.
+
+## Information theory sources
+
+The information-theory analysis (`analysis/information.py`, chapter 8 of the site, the bits on the bot's cards, the lab's 3Blue1Brown strategy, `workspace/` and [`docs/entropy.md`](docs/entropy.md)) follows these works. Ideas and published figures were used; no code was copied.
+
+| Source | What it supplied |
+| --- | --- |
+| Cameron Abbasian, "Using information entropy to 'solve' Wordle" (essay, supplied by the repository owner) | The starting point: bits of one outcome, entropy of a guess, and the CRANE/HURRY and RAYON examples, recomputed here on the current lists. |
+| Claude E. Shannon, ["A Mathematical Theory of Communication"](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf) (1948) | Entropy and its properties, the chain rule, relative entropy and redundancy, used for the redundancy and bits-per-letter figures. |
+| Grant Sanderson (3Blue1Brown), [Wordle lessons](https://www.3blue1brown.com/lessons/wordle) (February 2022) and their simulation code in [3b1b/videos](https://github.com/3b1b/videos) (no license stated; read only) | Two-step entropy for openers, and the solver that weighs the chance of being right against remaining uncertainty. |
+| Jason Brownlee, ["A Gentle Introduction to Information Entropy"](https://machinelearningmastery.com/what-is-information-entropy/) | Worked examples of information and entropy used in the tests. |
+| Alex Selby, [alex1770/wordle](https://github.com/alex1770/wordle) (MIT), and Dimitris Bertsimas and Alex Paskov, "An Exact Solution to Wordle", *Operations Research* (doi:10.1287/opre.2022.0434) | The optimal average from SALET (3.421 on the old 2,315-word list), shown as "perfect play". |
+| Matt Gardner, [*Forbes*](https://www.forbes.com/sites/mattgardner1/2022/03/05/wordle-stats-reveal-10-best-countries-and-america-misses-out/) (5 March 2022), reporting WordTips' analysis of shared scores | Average guesses for players worldwide (3.919) and in Sweden (3.72). |
+| cfreshman, [Wordle word lists](https://gist.github.com/cfreshman/dec102adb5e60a8299857cbf78f6cf57) (2022) | The original list sizes the essay used (2,315 answers, 12,972 accepted words). |
+
+These sources were read on December 20, 2026.
