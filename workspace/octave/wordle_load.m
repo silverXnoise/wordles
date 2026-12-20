@@ -7,7 +7,8 @@ function W = wordle_load(root)
   %   answers, guesses, words  cell arrays of strings (answers first in words)
   %   nA, nW                   number of answers / of all accepted words
   %   codes                    nW x 5 uint8 letter codes, a = 1 ... z = 26
-  %   scheduled                answers in the original schedule (the rest were added later)
+  %   scheduled                answers on the original list (the first part of wordles.json)
+  %   history                  1 x n cell of the answers played as Wordle #0, #1, ... (history.json)
   %   root                     the repository folder
   %
   % The lists are wordles.json (answers) and nonwordles.json (other accepted
@@ -26,5 +27,11 @@ function W = wordle_load(root)
   W.nW = numel(W.words);
   W.codes = uint8(cell2mat(W.words') - 'a' + 1);
   W.scheduled = min(2309, W.nA);  % ORIGINAL_SCHEDULE in analysis/wordle.py
+  W.history = {};
+  hf = fullfile(root, 'history.json');
+  if exist(hf, 'file')
+    tok = regexp(fileread(hf), '"\d{4}-\d{2}-\d{2}":"([a-z]{5})"', 'tokens');
+    W.history = cellfun(@(t) t{1}, tok, 'UniformOutput', false);  % in date order, as in the file
+  end
   W.index = containers.Map(W.words, num2cell(1:W.nW));
 end

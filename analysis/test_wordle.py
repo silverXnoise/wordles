@@ -5,7 +5,7 @@ import random
 import numpy as np
 import pytest
 
-from wordle import ORIGINAL_SCHEDULE, hard_mode_ok, load_lists, pattern_matrix, pattern_to_str, puzzle_date, scheduled_count, score, str_to_pattern
+from wordle import ORIGINAL_SCHEDULE, hard_mode_ok, load_history, load_lists, pattern_matrix, pattern_to_str, puzzle_date, schedule_followed_until, scheduled_count, score, str_to_pattern
 
 
 @pytest.mark.parametrize(
@@ -47,7 +47,7 @@ def test_lists():
     assert len(answers) >= ORIGINAL_SCHEDULE and len(set(answers)) == len(answers)
     assert len(set(guesses)) == len(guesses) and guesses == sorted(guesses)
     assert not set(answers) & set(guesses)
-    # the original schedule keeps its positions; later answers are appended
+    # the original list keeps its positions; other NYT answers come after it
     assert answers[0] == "cigar" and answers[219] == "knoll" and answers[ORIGINAL_SCHEDULE - 1] == "shave"
     assert scheduled_count(answers) == ORIGINAL_SCHEDULE
     assert all(len(w) == 5 and w.isalpha() and w.islower() for w in answers + guesses)
@@ -67,3 +67,16 @@ def test_puzzle_date_only_covers_the_original_schedule():
     assert puzzle_date(ORIGINAL_SCHEDULE - 1).isoformat() == "2027-10-14"
     with pytest.raises(ValueError):
         puzzle_date(ORIGINAL_SCHEDULE)
+
+
+def test_history():
+    answers, _ = load_lists()
+    played = load_history(answers=answers)
+    assert played[0] == "cigar" and played[219] == "knoll"
+    assert played[241] == "aroma"  # the NYT's answer the day some players got "agora"
+    assert played[1995] == "cress"  # 5 December 2026; one archive wrongly says "knish"
+    assert set(played) <= set(answers)
+    # every word on the list after the original answers has been played
+    assert set(answers[ORIGINAL_SCHEDULE:]) <= set(played)
+    # the NYT's editor took over from Wordle #506 (7 November 2022)
+    assert schedule_followed_until(played, answers) == 506

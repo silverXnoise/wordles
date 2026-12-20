@@ -1,5 +1,5 @@
 % EXPLORE_GALAXY_TRAPS  Chapters 6, 9 and 11: the word galaxy, one-letter
-% traps and the original schedule.
+% traps and every answer so far.
 if ~exist('W', 'var'), W = wordle_load(); end
 C = double(W.codes);
 n = W.nW;
@@ -37,9 +37,9 @@ for k = 1:8
   fprintf('  %s (%d): %s\n', upper(u{o(k)}), c(k), strjoin(members, ', '));
 end
 
-% ---- Chapter 11: the original schedule as a calendar
-s = W.scheduled;
+% ---- Chapter 11: every answer so far as a calendar
+s = numel(W.history);
 d0 = datenum(2021, 6, 19);
 days = d0 + (0:s-1);
-fprintf('\nChapter 11. The original schedule runs from %s (%s) to %s (%s); %d later answers have no date.\n', ...
-        datestr(days(1), 'yyyy-mm-dd'), W.answers{1}, datestr(days(end), 'yyyy-mm-dd'), W.answers{s}, W.nA - s);
+fprintf('\nChapter 11. %d puzzles played, from %s (%s) to %s (%s), using %d different words.\n', ...
+        s, datestr(days(1), 'yyyy-mm-dd'), W.history{1}, datestr(days(end), 'yyyy-mm-dd'), W.history{end}, numel(unique(W.history)));

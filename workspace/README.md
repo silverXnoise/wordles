@@ -16,7 +16,7 @@ The information-theory methods (bits, entropy, two-step openers, redundancy, luc
 | `01_letters_and_words.ipynb` | 1–6 | Letter shares, letter-by-position heatmap, word shapes, plural and past-tense rules, letter pairs, the 3D word galaxy |
 | `02_openers_and_information.ipynb` | 7–8 | The entropy paper step by step, every opener plotted, score any opener, Shannon's redundancy, two-step openers, bits per turn and luck, bots against people |
 | `03_bot_and_strategy_lab.ipynb` | 10, bot page | A guess tester with bits per guess, a strategy lab that plays every answer, the hardest answers |
-| `04_traps_schedule_oddities.ipynb` | 9, 11, 12 | One-letter traps, the original schedule as a calendar, oddities |
+| `04_traps_schedule_oddities.ipynb` | 9, 11, 12 | One-letter traps, every answer so far as a calendar, oddities |
 | `05_octave_in_jupyter.ipynb` | 7–8 | The Octave scripts with inline plots (Octave kernel) |
 
 Run a notebook top to bottom with **Run > Run All Cells**. Cells with a **Run Interact** button (score an opener, two-step openers, the strategy lab) do their work when you press it. The first notebook to need it builds the pattern matrix (every accepted word against every answer, about 10 seconds) and caches it in `analysis/.cache/`.

@@ -3,7 +3,7 @@
 here = fileparts(mfilename('fullpath'));
 addpath(here);
 W = wordle_load();
-fprintf('%d answers (%d in the original schedule), %d other accepted guesses.\n', W.nA, W.scheduled, numel(W.guesses));
+fprintf('%d answers (%d on the original list), %d other accepted guesses.\n', W.nA, W.scheduled, numel(W.guesses));
 M = wordle_full_matrix(W);
 explore_letters
 explore_galaxy_traps

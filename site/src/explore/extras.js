@@ -168,54 +168,61 @@ export function families(host, A) {
 // -------------------------------------------------------------- calendar
 export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   const answers = words.answers;
-  // Only the original schedule has dates; later NYT answers follow it in the list.
-  const scheduled = Math.min(words.scheduled ?? answers.length, answers.length);
-  const later = answers.slice(scheduled);
+  // history[n] is the index (in answers) of the word played as Wordle #n, one
+  // puzzle a day from the epoch. Older data without it falls back to the
+  // original schedule.
+  const history = words.history ?? answers.slice(0, words.scheduled ?? answers.length).map((_, i) => i);
   const [ey, em, ed] = words.epoch.split('-').map(Number);
   const epoch = Date.UTC(ey, em - 1, ed);
   const now = new Date();
   const todayIdx = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - epoch) / 86400000);
   const SCR = [1, 3, 3, 2, 1, 4, 2, 4, 1, 8, 5, 1, 3, 1, 1, 3, 10, 1, 1, 1, 1, 4, 4, 8, 4, 10];
   const scrabble = answers.map((w) => [...w].reduce((s, c) => s + SCR[c.charCodeAt(0) - 97], 0));
+  const firstPlayed = new Map();
+  history.forEach((a, n) => { if (!firstPlayed.has(a)) firstPlayed.set(a, n); });
+  const repeatOf = (n) => (firstPlayed.get(history[n]) < n ? firstPlayed.get(history[n]) : null);
+  const editorFrom = A.counts.editorFrom ?? history.length;
   let mode = 'difficulty';
   let spoilers = false;
   let selected = null;
-  const colorFor = (i) => {
-    if (i > todayIdx && !spoilers) return 'var(--panel-2)';
-    if (mode === 'difficulty') {
-      const d = S.difficulty.normal[i];
-      return ['', 'var(--green)', 'var(--green)', 'color-mix(in srgb, var(--green) 55%, var(--yellow))', 'var(--yellow)', '#ff9f5a', '#ff5a7a', '#ff2a55'][Math.min(7, d)];
-    }
-    if (mode === 'hard') {
-      const d = S.difficulty.hard[i];
+  const colorFor = (n) => {
+    const a = history[n];
+    if (n > todayIdx && !spoilers) return 'var(--panel-2)';
+    if (mode === 'difficulty' || mode === 'hard') {
+      const d = S.difficulty[mode === 'hard' ? 'hard' : 'normal'][a];
       return ['', 'var(--green)', 'var(--green)', 'color-mix(in srgb, var(--green) 55%, var(--yellow))', 'var(--yellow)', '#ff9f5a', '#ff5a7a', '#ff2a55'][Math.min(7, d)];
     }
     if (mode === 'scrabble') {
-      const t = Math.min(1, (scrabble[i] - 5) / 15);
+      const t = Math.min(1, (scrabble[a] - 5) / 15);
       return `color-mix(in srgb, var(--accent-2) ${Math.round(t * 100)}%, var(--bg-2))`;
     }
-    const repeats = new Set(answers[i]).size < 5;
+    if (mode === 'source') {
+      if (repeatOf(n) !== null) return 'var(--accent-2)';
+      return n < editorFrom ? 'var(--grey)' : 'var(--green)';
+    }
+    const repeats = new Set(answers[a]).size < 5;
     return repeats ? 'var(--yellow)' : 'var(--grey)';
   };
+  const dateOf = (n) => new Date(epoch + n * 86400000);
   function render() {
     host.innerHTML = '';
     const byYear = new Map();
-    answers.slice(0, scheduled).forEach((w, i) => {
-      const d = new Date(epoch + i * 86400000);
+    history.forEach((a, n) => {
+      const d = dateOf(n);
       const y = d.getUTCFullYear();
       if (!byYear.has(y)) byYear.set(y, []);
-      byYear.get(y).push([i, d]);
+      byYear.get(y).push([n, d]);
     });
     for (const [y, days] of byYear) {
       const grid = el('div', { class: 'cal-days', role: 'group', 'aria-label': String(y) });
       // pad to weekday of first day
       const pad = days[0][1].getUTCDay();
       for (let k = 0; k < pad; k++) grid.append(el('span'));
-      for (const [i, d] of days) {
-        const future = i > todayIdx;
-        const label = `${d.toISOString().slice(0, 10)}, Wordle #${i}${future && !spoilers ? ' (hidden)' : `: ${answers[i]}`}`;
-        const b = el('button', { type: 'button', 'aria-label': label, title: label, class: i === todayIdx ? 'today' : '', 'aria-pressed': String(selected === i), style: { background: colorFor(i) } });
-        b.addEventListener('click', () => { selected = i; show(i); host.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); });
+      for (const [n, d] of days) {
+        const future = n > todayIdx;
+        const label = `${d.toISOString().slice(0, 10)}, Wordle #${n}${future && !spoilers ? ' (hidden)' : `: ${answers[history[n]]}`}`;
+        const b = el('button', { type: 'button', 'aria-label': label, title: label, class: n === todayIdx ? 'today' : '', 'aria-pressed': String(selected === n), style: { background: colorFor(n) } });
+        b.addEventListener('click', () => { selected = n; show(n); host.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); });
         grid.append(b);
       }
       host.append(el('div', { class: 'cal-year' }, el('span', { class: 'y', text: y }), grid));
@@ -224,35 +231,35 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
       difficulty: 'Green: the bot needed 2–3 guesses. Yellow: 4. Orange to red: 5 or more.',
       hard: 'Hard mode. Green: 2–3 guesses. Yellow: 4. Orange to red: 5 or more (red past 6 is a loss).',
       scrabble: 'Brighter pink means a higher Scrabble score.',
+      source: `Grey: the original schedule, followed until ${fmtDay(editorFrom - 1)}. Green: chosen by the NYT's editor. Pink: a word used before.`,
       repeats: 'Yellow days have a repeated letter in the answer.',
     }[mode];
     host.append(el('p', { class: 'small muted', text: legend }));
-    if (later.length) {
-      host.append(el('div', { class: 'later-answers' },
-        el('p', { class: 'small', text: `Not on the schedule: ${fmt(later.length)} answers the NYT's editors have picked since 2023, in the order they were first played.` }),
-        el('div', { class: 'wordcloud' }, ...later.map((w) => el('span', { class: 'chip', text: w })))));
-    }
   }
-  function show(i) {
-    const d = new Date(epoch + i * 86400000);
-    const hidden = i > todayIdx && !spoilers;
+  function fmtDay(n) {
+    return dateOf(n).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
+  function show(n) {
+    const a = history[n];
+    const hidden = n > todayIdx && !spoilers;
     detail.innerHTML = '';
-    const word = el('span', { class: `chip g ${hidden ? 'spoiler' : ''}`, style: { fontSize: '1.1rem' }, text: answers[i], title: hidden ? 'Tap to reveal' : '' });
+    const word = el('span', { class: `chip g ${hidden ? 'spoiler' : ''}`, style: { fontSize: '1.1rem' }, text: answers[a], title: hidden ? 'Tap to reveal' : '' });
     if (hidden) word.addEventListener('click', () => word.classList.add('revealed'));
+    const again = repeatOf(n);
     detail.append(
-      el('b', { text: d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) }),
-      ` · Wordle #${i} · `, word,
-      el('span', { class: 'muted', text: ` · bot: ${S.difficulty.normal[i]} guesses (hard mode ${S.difficulty.hard[i]}) · Scrabble ${scrabble[i]}` }),
-      el('a', { href: `./bot.html#play=${i}`, style: { marginLeft: '.6rem' }, text: 'Play it →' }),
+      el('b', { text: dateOf(n).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) }),
+      ` · Wordle #${n} · `, word,
+      el('span', { class: 'muted', text: ` · bot: ${S.difficulty.normal[a]} guesses (hard mode ${S.difficulty.hard[a]}) · Scrabble ${scrabble[a]}${again !== null ? ` · also played as Wordle #${again}` : ''}` }),
+      el('a', { href: `./bot.html#play=${n}`, style: { marginLeft: '.6rem' }, text: 'Play it →' }),
     );
   }
-  modeHost.append(segmented([['difficulty', 'Bot difficulty'], ['hard', 'Hard mode'], ['scrabble', 'Scrabble score'], ['repeats', 'Repeated letters']], mode, (v) => { mode = v; render(); }, 'Colour days by'));
+  modeHost.append(segmented([['difficulty', 'Bot difficulty'], ['hard', 'Hard mode'], ['scrabble', 'Scrabble score'], ['source', 'Who picked it'], ['repeats', 'Repeated letters']], mode, (v) => { mode = v; render(); }, 'Colour days by'));
   spoilerBox.addEventListener('change', () => { spoilers = spoilerBox.checked; render(); if (selected !== null) show(selected); });
   render();
-  const shown = Math.min(todayIdx, scheduled - 1);
-  if (shown >= 0) {
+  if (history.length) {
     detail.innerHTML = '';
-    detail.append(`Today is day ${fmt(todayIdx)} of the original schedule${todayIdx >= scheduled ? ', which has run out' : ''}. `, el('span', { class: 'muted', text: `The schedule runs to ${A.counts.lastDate}.` }));
+    detail.append(`${fmt(history.length)} puzzles so far, from cigar on ${fmtDay(0)} to ${fmtDay(history.length - 1)}. `,
+      el('span', { class: 'muted', text: `${fmt(firstPlayed.size)} different words; ${fmt(history.length - firstPlayed.size)} have been used twice.` }));
   }
 }
 
