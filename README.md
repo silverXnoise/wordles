@@ -1,6 +1,10 @@
 # wordles
 
-This package provides the word list used by [Wordle](https://www.nytimes.com/games/wordle/index.html), from The New York Times, for daily puzzle solutions (wordles.json), as well as words that are accepted but not used as puzzle solutions (nonwordles.json). They are taken directly from the JS file sourced in the page's HTML.
+This package provides the word list used by [Wordle](https://www.nytimes.com/games/wordle/index.html), from The New York Times, for daily puzzle solutions (wordles.json), as well as words that are accepted but not used as puzzle solutions (nonwordles.json). The original lists were taken directly from the JS file sourced in the page's HTML.[^stuartpb]
+
+Since 2023 the Times' editors have also picked answers that were not on the original list. These are added to the end of `wordles.json` in the order they were first played, so the original words keep their positions. The list is current through Wordle #2010 (*nexus*, December 20, 2026), checked against several independent answer archives.[^jeremy][^ram][^eithan][^cnqso] Answers that the Times has reused since February 2026 are not listed twice.
+
+`nonwordles.json` follows the game's current list of 14,855 accepted guesses.[^jeremy][^tabatkins] See [CREDITS.md](CREDITS.md) for every contributor and source, and for how disagreements between sources were settled.
 
 ## Usage
 
@@ -52,4 +56,11 @@ If you would like to request a change to the word lists used by Wordle, [contact
 
 Lists of common English words, such as those used by Wordle, are commonly considered public domain.
 
-This package is provided without claims of authorship or warranty of any kind.
+This package is provided without claims of authorship or warranty of any kind. The sources used to keep the lists current are credited in [CREDITS.md](CREDITS.md).
+
+[^stuartpb]: Stuart P. Bentley, [stuartpb/wordles](https://github.com/stuartpb/wordles), the package this repository is forked from.
+[^jeremy]: Jeremy K. Galownia, [Wordle-Word-List](https://github.com/JeremyKGalownia/Wordle-Word-List), MIT License: `valid-guesses.json` and `daily_words.json`, read December 20, 2026.
+[^ram]: [ramkrishna3245/wordle-answers](https://github.com/ramkrishna3245/wordle-answers), MIT License: `data/wordle-answers.json`, read December 20, 2026.
+[^eithan]: [eithan/wordlelist](https://github.com/eithan/wordlelist) (no license stated), used to cross-check answers and dates only.
+[^cnqso]: [cnqso/wordle-data](https://github.com/cnqso/wordle-data) (no license stated), used to cross-check answers through Wordle #1860 only.
+[^tabatkins]: Tab Atkins Jr., [wordle-list](https://github.com/tabatkins/wordle-list), MIT License: the accepted-guess list taken from the game's source, identical word for word to Wordle-Word-List's `valid-guesses.json`.
