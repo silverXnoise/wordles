@@ -59,6 +59,26 @@ export function score(guess, answer) {
   return scoreCodes(codes, 0, 1);
 }
 
+/**
+ * Keyboard colours from the guesses so far: for each letter guessed, the best
+ * state it has shown (green beats yellow beats grey). A letter that was grey
+ * in one spot but yellow or green elsewhere is in the word, so it is not
+ * marked as eliminated.
+ */
+export function keyStates(history) {
+  const best = {};
+  for (const { guess, pattern } of history) {
+    let p = pattern;
+    for (let i = 0; i < 5; i++) {
+      const s = p % 3;
+      p = Math.floor(p / 3);
+      const ch = guess[i];
+      if (best[ch] === undefined || s > best[ch]) best[ch] = s;
+    }
+  }
+  return best;
+}
+
 /** Pattern integer to an array of five tile states. */
 export function patternToTiles(p) {
   const out = [];

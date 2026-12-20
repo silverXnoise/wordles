@@ -6,6 +6,7 @@ import {
   encodeWords,
   hardModeMask,
   hardModeViolation,
+  keyStates,
   patternToString,
   puzzleDate,
   score,
@@ -140,3 +141,21 @@ describe('bot', () => {
   });
 });
 
+describe('keyboard colours', () => {
+  it('marks ruled-out letters grey and keeps the best state for each letter', () => {
+    const history = ['crane', 'pilot'].map((g) => ({ guess: g, pattern: score(g, 'knoll') }));
+    const k = keyStates(history);
+    for (const c of 'craepit') expect(k[c]).toBe(0); // eliminated
+    expect(k.n).toBe(1);
+    expect(k.l).toBe(1);
+    expect(k.o).toBe(1);
+    expect(k.k).toBeUndefined(); // never guessed
+  });
+  it('does not mark a letter grey when another copy of it scored', () => {
+    // SPEED against ABIDE: the second E is grey, but the first is yellow.
+    expect(keyStates([{ guess: 'speed', pattern: score('speed', 'abide') }]).e).toBe(1);
+    // A green in a later guess beats an earlier yellow.
+    const h = [{ guess: 'tread', pattern: score('tread', 'eerie') }, { guess: 'eerie', pattern: score('eerie', 'eerie') }];
+    expect(keyStates(h).e).toBe(2);
+  });
+});

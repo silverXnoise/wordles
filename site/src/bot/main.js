@@ -2,7 +2,7 @@ import '../styles/main.css';
 import * as d3 from 'd3';
 // Adds selection.transition(); imported explicitly so the bundler keeps it.
 import 'd3-transition';
-import { ALL_GREEN, patternToEmoji, patternToTiles, puzzleDate, score, tilesToPattern } from '../core/wordle.js';
+import { ALL_GREEN, keyStates, patternToEmoji, patternToTiles, puzzleDate, score, tilesToPattern } from '../core/wordle.js';
 import { BASE, cssVar, el, fmt, footer, header, loadJSON, onSettings, settings, tip, tiles, toast } from '../ui/common.js';
 import BotWorker from './bot.worker.js?worker';
 
@@ -229,15 +229,18 @@ for (const row of KEYS) {
   }
   kb.append(r);
 }
+const KEY_STATE = ['not in the word', 'in the word, wrong spot', 'in the right spot'];
 function paintKeyboard() {
-  const best = {};
-  for (const { guess, pattern } of game.history) {
-    patternToTiles(pattern).forEach((s, i) => { best[guess[i]] = Math.max(best[guess[i]] ?? -1, s); });
-  }
+  const best = keyStates(game.history);
   kb.querySelectorAll('button[data-key]').forEach((b) => {
     const k = b.dataset.key;
-    if (k.length === 1 && best[k] !== undefined) b.dataset.s = best[k];
-    else delete b.dataset.s;
+    if (k.length === 1 && best[k] !== undefined) {
+      b.dataset.s = best[k];
+      b.setAttribute('aria-label', `${k}, ${KEY_STATE[best[k]]}`);
+    } else {
+      delete b.dataset.s;
+      if (k.length === 1) b.setAttribute('aria-label', k);
+    }
   });
 }
 document.addEventListener('keydown', (e) => {

@@ -317,9 +317,14 @@ footer.site { border-top: 1px solid var(--line); padding: 2rem clamp(0.8rem, 3vw
 }
 :root.light .keyboard button { background: #d3d6da; color: #1a1a1b; }
 .keyboard button.wide { max-width: 4.3rem; flex: 1.5; font-size: 0.72rem; }
-.keyboard button[data-s='0'] { background: var(--grey); color: #fff; }
-.keyboard button[data-s='1'] { background: var(--yellow); color: #fff; }
-.keyboard button[data-s='2'] { background: var(--green); color: #fff; }
+/* Key states. Prefixed with :root so they also beat the light theme's key
+   colour above. Eliminated keys go dark, faded and struck through so they
+   read as "used up" without relying on colour alone. */
+:root .keyboard button[data-s='0'] { background: #24272e; color: rgb(255 255 255 / 0.32); text-decoration: line-through; text-decoration-thickness: 2px; box-shadow: inset 0 0 0 1px #33373f; }
+:root.light .keyboard button[data-s='0'] { background: #787c7e; color: rgb(255 255 255 / 0.55); box-shadow: none; }
+:root .keyboard button[data-s='1'] { background: var(--yellow); color: #fff; text-decoration: none; }
+:root .keyboard button[data-s='2'] { background: var(--green); color: #fff; text-decoration: none; }
+:root.hc .keyboard button[data-s='1'] { color: #0b0d12; }
 .keyboard button:active { filter: brightness(1.2); }
 .toast { position: fixed; top: 5rem; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; z-index: 90; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .toast.show { opacity: 1; }
