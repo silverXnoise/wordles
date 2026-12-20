@@ -10,7 +10,7 @@
 //   * luck   = how your actual feedback compares with the feedback you could
 //              have got: 99 if nothing could have left fewer answers.
 
-import { ALL_GREEN, N_PATTERNS, scoreCodes } from './wordle.js';
+import { ALL_GREEN, N_PATTERNS, costAt, scoreCodes } from './wordle.js';
 
 export const SKILL_K = 2.2;
 
@@ -118,6 +118,30 @@ export function rankGuesses(codes, allowed, remaining, cost, k = 10, opts = {}) 
     }
   }
   return top;
+}
+
+/**
+ * Bits learned when the possible answers go from `before` to `after`:
+ * log2(before / after), the surprise of the colours you saw (Shannon's
+ * self-information; Abbasian's CRANE/HURRY example). Null if nothing is left.
+ */
+export function informationGained(before, after) {
+  if (!(after >= 1) || before < after) return null;
+  return Math.log2(before / after);
+}
+
+/** Uncertainty in bits when `n` answers are equally likely: log2(n). */
+export const uncertaintyBits = (n) => (n >= 1 ? Math.log2(n) : 0);
+
+/**
+ * 3Blue1Brown's second solver (Sanderson 2022): the chance the guess is right,
+ * plus otherwise one guess and the guesses still needed for the uncertainty
+ * it leaves on average: p + (1 - p) * (1 + h(2^(log2 N - entropy))).
+ * `m` is evaluateGuess's result over N answers. Lower is better.
+ */
+export function informationScore(m, N, a, b) {
+  const left = Math.max(0, Math.log2(N) - m.entropy);
+  return m.solve + (1 - m.solve) * (1 + costAt(2 ** left, a, b));
 }
 
 export function skillScore(stepsUser, stepsBest) {

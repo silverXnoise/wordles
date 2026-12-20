@@ -3,6 +3,7 @@ import { ALL_GREEN, encodeWords, patternToTiles, scoreCodes } from '../core/word
 import { el, fillCounts, fmt, footer, header, loadJSON, onSettings, onVisible, pct, revealAll, segmented, tiles, toast } from '../ui/common.js';
 import * as C from './charts.js';
 import { calendar, facts, families, heatmap, hero } from './extras.js';
+import { bitsPerTurn, botsAndPeople, informationIntro, letterBits, twoStepTable } from './information.js';
 
 header('explore');
 footer();
@@ -140,12 +141,21 @@ function openerTable(rows, host) {
   openerTable(ops.famous.slice().sort((a, b) => a.rankSteps - b.rankSteps), $('famous-table'));
 }
 
-// Chapter 8
+// Chapter 8: information
+if (A.information) {
+  informationIntro(A, $('info-stats'), $('info-example'));
+  lazy('letter-bits', () => letterBits(A, $('letter-bits'), $('letter-bits-note')));
+  lazy('turn-bits', () => bitsPerTurn(A, $('turn-bits'), $('luck-bits'), $('turn-bits-note')));
+  lazy('bots-people', () => botsAndPeople(A, S, $('bots-people')));
+  if (A.openers.bestTwoStep) twoStepTable(A, $('two-step'), (w) => { $('opener-q').value = w; if (O) openerDetail(w); $('openers').scrollIntoView({ behavior: 'smooth' }); });
+}
+
+// Chapter 9
 families($('families'), A);
 $('web-note').textContent = `${fmt(A.graph.edges.length)} links join answers that differ by a single letter. ${fmt(A.graph.isolated)} answers have no such neighbour and are left out. Bigger, brighter dots have more neighbours. Pinch or scroll to zoom; labels appear as you zoom in.`;
 lazy('web', () => import('./web.js').then((m) => m.web($('web'), $('web-info'), $('web-search'), words.answers, A.graph)));
 
-// Chapter 9
+// Chapter 10
 lazy('diff-chart', () => C.difficulty(S, $('diff-chart')));
 lazy('strategy-chart', () => C.strategyBars(S, $('strategy-chart')));
 {
@@ -160,10 +170,10 @@ lazy('strategy-chart', () => C.strategyBars(S, $('strategy-chart')));
   $('hardest').append(el('p', { class: 'note', text: `Normal mode: the bot averaged ${A.difficultySummary.normal.mean.toFixed(2)} guesses and never needed more than ${A.difficultySummary.normal.max}. Hard mode: ${A.difficultySummary.hard.mean.toFixed(2)} on average, with ${A.difficultySummary.hard.fails} losses.` }));
 }
 
-// Chapter 10
+// Chapter 11
 lazy('calendar', () => calendar($('calendar'), $('cal-mode'), $('cal-detail'), $('spoilers'), words, S, A));
 
-// Chapter 11
+// Chapter 12
 facts($('facts'), A, S, words);
 
 revealAll();

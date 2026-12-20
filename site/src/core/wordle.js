@@ -193,6 +193,19 @@ export function costTable(nMax, a, b) {
   return t;
 }
 
+/**
+ * h(n) for a real-valued n >= 1, used when n comes from bits (n = 2^bits):
+ * h(1) = 1, rising in a straight line to h(2) = 1.5, then the fitted curve
+ * (never below 1.5). Matches cost_continuous in analysis/solver.py.
+ */
+export function costAt(n, a, b) {
+  const x = Math.max(1, n);
+  if (x < 2) return 1 + 0.5 * (x - 1);
+  let l = Math.log(x);
+  if (b < 0) l = Math.min(l, -a / (2 * b)); // stay flat after the curve's peak, like costTable
+  return Math.max(1.5, 1 + a * l + b * l * l);
+}
+
 /** The puzzle date for an index in the original schedule. */
 export function puzzleDate(epochISO, index) {
   const [y, m, d] = epochISO.split('-').map(Number);

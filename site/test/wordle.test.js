@@ -159,3 +159,42 @@ describe('keyboard colours', () => {
     expect(keyStates(h).e).toBe(2);
   });
 });
+
+describe('information (bits)', () => {
+  it('measures the bits the colours gave', async () => {
+    const { informationGained, uncertaintyBits } = await import('../src/core/bot.js');
+    expect(informationGained(2315, 90)).toBeCloseTo(4.685, 3); // the paper's CRANE/HURRY example
+    expect(informationGained(8, 1)).toBe(3);
+    expect(informationGained(5, 0)).toBeNull();
+    expect(uncertaintyBits(1024)).toBe(10);
+    expect(uncertaintyBits(0)).toBe(0);
+  });
+
+  it('joins the continuous cost curve to h(1) and h(2) and matches the table', async () => {
+    const { costAt } = await import('../src/core/wordle.js');
+    const t = costTable(100, 0.66, -0.06);
+    expect(costAt(1, 0.66, -0.06)).toBe(1);
+    expect(costAt(2, 0.66, -0.06)).toBe(1.5);
+    expect(costAt(40, 0.66, -0.06)).toBeCloseTo(t[40], 12);
+    const big = costTable(3000, 0.66, -0.06);
+    for (const n of [250, 400, 1000, 3000]) expect(costAt(n, 0.66, -0.06)).toBeCloseTo(big[n], 5); // the table peaks at an integer n
+    let prev = 0;
+    for (let n = 1; n <= 100; n += 0.25) {
+      const v = costAt(n, 0.66, -0.06);
+      expect(v).toBeGreaterThanOrEqual(prev - 1e-12);
+      prev = v;
+    }
+  });
+
+  it('scores guesses like 3Blue1Brown: a sure answer costs 1, a useless guess costs more', async () => {
+    const { informationScore } = await import('../src/core/bot.js');
+    // One answer left and the guess is it: score 1.
+    expect(informationScore({ solve: 1, entropy: 0 }, 1, 0.66, -0.06)).toBe(1);
+    // Two answers, guessing one of them: half the time 1, else 1 + h(1) = 2.
+    expect(informationScore({ solve: 0.5, entropy: 1 }, 2, 0.66, -0.06)).toBeCloseTo(1.5, 12);
+    // A guess that tells you nothing about 100 answers is worse than one that splits them.
+    const useless = informationScore({ solve: 0, entropy: 0 }, 100, 0.66, -0.06);
+    const good = informationScore({ solve: 0.01, entropy: 5 }, 100, 0.66, -0.06);
+    expect(useless).toBeGreaterThan(good);
+  });
+});
