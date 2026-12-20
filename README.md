@@ -66,7 +66,7 @@ This branch adds an analysis of both word lists and a browser-based exploration 
 | `analysis/REPORT.md` | Written summary of the findings (generated) |
 | `site/` | The website: `index.html` (11-chapter exploration) and `bot.html` (guess tester and strategy lab), built with Vite, d3 and three.js |
 | `Dockerfile`, `compose.yaml` | Development environment with Python, numpy, Node and npm |
-| `.github/workflows/pages.yml` | Builds everything and deploys it to GitHub Pages |
+| `.github/workflows/pages.yml` | Builds the site and deploys it to GitHub Pages; reruns the analysis only when `wordles.json`, `nonwordles.json` or the analysis code change (or when run by hand with “Regenerate the analysis data” ticked) |
 
 ### Using the Docker environment on Windows
 

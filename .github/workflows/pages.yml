@@ -1,11 +1,16 @@
-# Build the Wordle analysis and website, then publish it to GitHub Pages at
+# Build the Wordle website and publish it to GitHub Pages at
 # https://silverxnoise.github.io/wordles/
+#
+# The analysis data the site uses (site/public/data/*.json) is committed to
+# the repository. It is only regenerated, in its own job, when the word lists
+# or the analysis code change. Every other push builds the site from the
+# committed data. Run the workflow by hand with "Regenerate the analysis
+# data" ticked to force a rebuild of the data.
 #
 # One-time repository settings (done by the repository owner):
 #   * Settings > Pages > Build and deployment > Source: "GitHub Actions".
 #   * Settings > Environments > github-pages > Deployment branches: allow
 #     `data-analysis` (and `main`, if you merge it later).
-#   * On a fork, Actions may need enabling once on the Actions tab.
 name: Publish site to GitHub Pages
 
 on:
@@ -18,6 +23,11 @@ on:
       - 'site/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      regenerate:
+        description: Regenerate the analysis data
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +40,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # Decide whether the analysis data needs regenerating.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      data: ${{ steps.check.outputs.data }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: check
+        name: Did the word lists or the analysis code change?
+        env:
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.regenerate }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            data="$FORCE"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            # A new branch or rewritten history: nothing reliable to compare with.
+            data=true
+          elif git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^(wordles\.json|nonwordles\.json|analysis/.+\.(py|txt))$'; then
+            data=true
+          else
+            data=false
+          fi
+          echo "data=${data:-false}" >> "$GITHUB_OUTPUT"
+          echo "Regenerate analysis data: ${data:-false}"
+
+  # Only when needed: test the analysis code and regenerate the site data.
+  regenerate:
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +93,27 @@ jobs:
 
       - name: Regenerate the analysis data
         run: python analysis/analyze.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-data
+          path: site/public/data
+          retention-days: 7
+
+  build:
+    needs: [changes, regenerate]
+    # Run whether regeneration ran or was skipped, but not if it failed.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.regenerate.result == 'success' || needs.regenerate.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the freshly regenerated data
+        if: needs.regenerate.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: site-data
+          path: site/public/data
 
       - uses: actions/setup-node@v4
         with:
@@ -73,6 +138,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
