@@ -89,7 +89,9 @@ export function stage(container, { fov = 50, bloom = 0.9, position = [0, 30, 60]
 }
 
 /** Canvas text as a sprite texture, for labels in 3D scenes. */
-export function textSprite(text, { color = '#ffffff', size = 64, font = '700 48px "Space Grotesk", sans-serif', scale = 2 } = {}) {
+// `glow` is the canvas shadow blur around the letters; `brightness` scales the
+// sprite's colour, which also decides how much the scene's bloom picks it up.
+export function textSprite(text, { color = '#ffffff', size = 64, font = '700 48px "Space Grotesk", sans-serif', scale = 2, glow = 8, brightness = 1 } = {}) {
   const c = document.createElement('canvas');
   const aspect = Math.max(2, text.length * 0.8);
   c.width = size * aspect;
@@ -100,11 +102,12 @@ export function textSprite(text, { color = '#ffffff', size = 64, font = '700 48p
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = color;
-  ctx.shadowBlur = 8;
+  ctx.shadowBlur = glow;
   ctx.fillText(text, c.width / 2, size / 2);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  mat.color.setScalar(brightness);
   const s = new THREE.Sprite(mat);
   s.scale.set(scale * aspect, scale, 1);
   return s;

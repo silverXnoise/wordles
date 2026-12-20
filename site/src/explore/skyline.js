@@ -54,10 +54,12 @@ export function skyline(container, A, onPick) {
   }
   scene.add(group);
   // Letter labels down both sides, position labels across the front and back.
+  // A soft glow and slightly dimmed colour keep them from blooming too hard.
+  const LABEL = { glow: 3, brightness: 0.62 };
   for (let l = 0; l < 26; l++) {
     const { z } = towerPosition(l, 0);
     for (const side of [-1, 1]) {
-      const s = textSprite(ABC[l].toUpperCase(), { color: '#e8ecf5', scale: 1 });
+      const s = textSprite(ABC[l].toUpperCase(), { ...LABEL, color: '#e8ecf5', scale: 1 });
       s.position.set(side * (cx + 2.6), 0.6, z);
       scene.add(s);
     }
@@ -65,7 +67,7 @@ export function skyline(container, A, onPick) {
   for (let p = 0; p < 5; p++) {
     const { x } = towerPosition(0, p);
     for (const [z, col] of [[cz + 2.4, '#e8ecf5'], [-cz - 2.4, '#a3acbf']]) {
-      const s = textSprite(`#${p + 1}`, { color: col, scale: 1.3 });
+      const s = textSprite(`#${p + 1}`, { ...LABEL, color: col, scale: 1.3 });
       s.position.set(x, 0.7, z);
       scene.add(s);
     }
