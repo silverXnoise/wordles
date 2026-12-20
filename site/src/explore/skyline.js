@@ -1,6 +1,7 @@
 // 3D "letter skyline": 26 letters x 5 positions, tower height = how many
 // answers have that letter in that position.
 import { ABC, cssVar, el, fmt, pct } from '../ui/common.js';
+import { CAMERA, HALF, TOWER, towerPosition } from './skyline-layout.js';
 import { ndc, onTap, stage, textSprite, webglAvailable } from './three-stage.js';
 
 export function skyline(container, A, onPick) {
@@ -8,15 +9,14 @@ export function skyline(container, A, onPick) {
     container.append(el('p', { class: 'empty' }, 'This 3D view needs WebGL, which this browser does not offer. The heat map above shows the same data.'));
     return;
   }
-  const S = stage(container, { position: [26, 30, 34], bloom: 0.75, autoRotate: 0.5 });
+  // No free auto-rotate: a full turn would show the columns mirrored.
+  const S = stage(container, { position: CAMERA.position, bloom: 0.75, autoRotate: 0 });
   const { THREE, scene, camera, controls } = S;
   const pos = A.letters.answers.positional;
   const n = A.letters.answers.n;
   const max = Math.max(...pos.flat());
-  const spacingX = 1.6;
-  const spacingZ = 2.4;
-  const cx = (25 * spacingX) / 2;
-  const cz = (4 * spacingZ) / 2;
+  const cx = HALF.x;
+  const cz = HALF.z;
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.35));
   const key = new THREE.DirectionalLight(0xffffff, 1.4);
@@ -32,19 +32,20 @@ export function skyline(container, A, onPick) {
 
   const green = new THREE.Color(cssVar('--green'));
   const yellow = new THREE.Color(cssVar('--yellow'));
-  const geo = new THREE.BoxGeometry(1.1, 1, 1.6);
+  const geo = new THREE.BoxGeometry(TOWER.width, 1, TOWER.depth);
   geo.translate(0, 0.5, 0);
   const towers = [];
   const group = new THREE.Group();
   for (let p = 0; p < 5; p++) {
     for (let l = 0; l < 26; l++) {
       const v = pos[p][l];
-      const h = Math.max(0.05, (v / max) * 22);
+      const h = Math.max(0.05, (v / max) * TOWER.maxHeight);
       const t = v / max;
       const col = yellow.clone().lerp(green, Math.min(1, t * 1.6));
       const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.15 + t * 0.9, roughness: 0.35, metalness: 0.1 });
       const m = new THREE.Mesh(geo, mat);
-      m.position.set(l * spacingX - cx, 0, p * spacingZ - cz);
+      const { x, z } = towerPosition(l, p);
+      m.position.set(x, 0, z);
       m.scale.y = 0.001;
       m.userData = { p, l, v, h };
       group.add(m);
@@ -52,19 +53,44 @@ export function skyline(container, A, onPick) {
     }
   }
   scene.add(group);
+  // Letter labels down both sides, position labels across the front and back.
   for (let l = 0; l < 26; l++) {
-    const s = textSprite(ABC[l].toUpperCase(), { color: '#e8ecf5', scale: 1.1 });
-    s.position.set(l * spacingX - cx, 0.6, cz + 2.4);
-    scene.add(s);
+    const { z } = towerPosition(l, 0);
+    for (const side of [-1, 1]) {
+      const s = textSprite(ABC[l].toUpperCase(), { color: '#e8ecf5', scale: 1 });
+      s.position.set(side * (cx + 2.6), 0.6, z);
+      scene.add(s);
+    }
   }
   for (let p = 0; p < 5; p++) {
-    const s = textSprite(`#${p + 1}`, { color: '#a3acbf', scale: 1.1 });
-    s.position.set(-cx - 2.6, 0.6, p * spacingZ - cz);
-    scene.add(s);
+    const { x } = towerPosition(0, p);
+    for (const [z, col] of [[cz + 2.4, '#e8ecf5'], [-cz - 2.4, '#a3acbf']]) {
+      const s = textSprite(`#${p + 1}`, { color: col, scale: 1.3 });
+      s.position.set(x, 0.7, z);
+      scene.add(s);
+    }
   }
-  controls.target.set(0, 4, 0);
+  controls.target.set(...CAMERA.target);
   controls.maxDistance = 120;
   controls.minDistance = 8;
+  controls.minAzimuthAngle = -CAMERA.maxAzimuth;
+  controls.maxAzimuthAngle = CAMERA.maxAzimuth;
+  controls.maxPolarAngle = CAMERA.maxPolar;
+
+  // A gentle sway from side to side (never round the back) until the user
+  // takes over, unless they prefer reduced motion.
+  let interacted = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.addEventListener('start', () => { interacted = true; });
+  const base = new THREE.Vector3(...CAMERA.position).sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(base);
+  let clock = 0;
+  S.onFrame((dt) => {
+    if (interacted) return;
+    clock += dt;
+    const s2 = sph.clone();
+    s2.theta = 0.45 * Math.sin(clock * 0.25);
+    camera.position.setFromSpherical(s2).add(controls.target);
+  });
 
   // Rise animation
   let t = 0;
@@ -72,7 +98,7 @@ export function skyline(container, A, onPick) {
     if (t < 1) {
       t = Math.min(1, t + dt * 0.6);
       for (const m of towers) {
-        const delay = (m.userData.l / 26) * 0.4;
+        const delay = (m.userData.p / 5) * 0.4;
         const k = Math.max(0, Math.min(1, (t - delay) / 0.6));
         const e = 1 - (1 - k) ** 3;
         m.scale.y = Math.max(0.001, m.userData.h * e);
