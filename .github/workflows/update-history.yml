@@ -1,0 +1,99 @@
+# Add each new day's Wordle answer to history.json on the data-analysis branch
+# (the website's branch), then redeploy the site.
+#
+# A day is added only when at least two of the public answer archives credited
+# in CREDITS.md agree on its word, and never ahead of today's date in New York.
+# If the word is one the NYT hasn't used before and isn't in wordles.json yet,
+# it is appended to wordles.json and removed from nonwordles.json, on both the
+# data-analysis branch and main.
+#
+# The job fails, and GitHub emails the repository owner, when the archives
+# disagree with no majority, when the history falls more than three days behind,
+# or when an agreed word isn't an accepted Wordle word at all.
+#
+# Scheduled workflows only run from the default branch, so this file lives on
+# main and checks out data-analysis to update it.
+name: Update the answer history
+
+on:
+  schedule:
+    - cron: '17 13 * * *'   # 8:17 AM New York time (9:17 AM in summer)
+    - cron: '17 22 * * *'   # 5:17 PM New York time, in case an archive was late
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only report what would be added
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # commit the updated files
+  actions: write    # start the Pages workflow afterwards
+
+concurrency:
+  group: update-history
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main (the update script)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Check out data-analysis (the website)
+        uses: actions/checkout@v4
+        with:
+          ref: data-analysis
+          path: site
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the update script
+        run: |
+          pip install --quiet 'pytest>=8,<9'
+          cd main/scripts && python -m pytest -q -p no:cacheprovider .
+
+      - name: Add new days to history.json
+        id: update
+        run: |
+          python main/scripts/update_history.py --repo site | tee added.txt
+          words=$(grep -oE '^[0-9-]+ [a-z]{5}' added.txt | cut -d' ' -f2 | paste -sd, - || true)
+          echo "words=$words" >> "$GITHUB_OUTPUT"
+          echo "count=$(grep -cE '^[0-9-]+ [a-z]{5}' added.txt || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit to data-analysis
+        if: steps.update.outputs.count != '0' && !inputs.dry_run
+        working-directory: site
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add history.json wordles.json nonwordles.json
+          git commit -q -m "Add the latest Wordle answers to the history" -m "$(cat ../added.txt)"
+          git push origin HEAD:data-analysis
+
+      - name: Add any new answers to the word lists on main
+        if: steps.update.outputs.count != '0' && !inputs.dry_run
+        working-directory: main
+        run: |
+          python scripts/update_history.py --repo . --lists-only --words "${{ steps.update.outputs.words }}"
+          if ! git diff --quiet -- wordles.json nonwordles.json; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add wordles.json nonwordles.json
+            git commit -q -m "Add new Wordle answers to wordles.json" -m "$(cat ../added.txt)"
+            git push origin HEAD:main
+          fi
+
+      # A push made with the workflow's own token doesn't start other workflows,
+      # so start the Pages deploy directly, with the data regenerated.
+      - name: Redeploy the site
+        if: steps.update.outputs.count != '0' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref data-analysis -f regenerate=true
