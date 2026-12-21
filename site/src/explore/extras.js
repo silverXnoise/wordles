@@ -166,7 +166,7 @@ export function families(host, A) {
 }
 
 // -------------------------------------------------------------- calendar
-export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
+export function calendar(host, modeHost, detail, words, S, A) {
   const answers = words.answers;
   // history[n] is the index (in answers) of the word played as Wordle #n, one
   // puzzle a day from the epoch. Older data without it falls back to the
@@ -174,8 +174,7 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   const history = words.history ?? answers.slice(0, words.scheduled ?? answers.length).map((_, i) => i);
   const [ey, em, ed] = words.epoch.split('-').map(Number);
   const epoch = Date.UTC(ey, em - 1, ed);
-  const now = new Date();
-  const todayIdx = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - epoch) / 86400000);
+  const latest = history.length - 1;
   const SCR = [1, 3, 3, 2, 1, 4, 2, 4, 1, 8, 5, 1, 3, 1, 1, 3, 10, 1, 1, 1, 1, 4, 4, 8, 4, 10];
   const scrabble = answers.map((w) => [...w].reduce((s, c) => s + SCR[c.charCodeAt(0) - 97], 0));
   const firstPlayed = new Map();
@@ -183,11 +182,9 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   const repeatOf = (n) => (firstPlayed.get(history[n]) < n ? firstPlayed.get(history[n]) : null);
   const editorFrom = A.counts.editorFrom ?? history.length;
   let mode = 'difficulty';
-  let spoilers = false;
   let selected = null;
   const colorFor = (n) => {
     const a = history[n];
-    if (n > todayIdx && !spoilers) return 'var(--panel-2)';
     if (mode === 'difficulty' || mode === 'hard') {
       const d = S.difficulty[mode === 'hard' ? 'hard' : 'normal'][a];
       return ['', 'var(--green)', 'var(--green)', 'color-mix(in srgb, var(--green) 55%, var(--yellow))', 'var(--yellow)', '#ff9f5a', '#ff5a7a', '#ff2a55'][Math.min(7, d)];
@@ -219,9 +216,8 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
       const pad = days[0][1].getUTCDay();
       for (let k = 0; k < pad; k++) grid.append(el('span'));
       for (const [n, d] of days) {
-        const future = n > todayIdx;
-        const label = `${d.toISOString().slice(0, 10)}, Wordle #${n}${future && !spoilers ? ' (hidden)' : `: ${answers[history[n]]}`}`;
-        const b = el('button', { type: 'button', 'aria-label': label, title: label, class: n === todayIdx ? 'today' : '', 'aria-pressed': String(selected === n), style: { background: colorFor(n) } });
+        const label = `${d.toISOString().slice(0, 10)}, Wordle #${n}: ${answers[history[n]]}`;
+        const b = el('button', { type: 'button', 'aria-label': label, title: label, class: n === latest ? 'today' : '', 'aria-pressed': String(selected === n), style: { background: colorFor(n) } });
         b.addEventListener('click', () => { selected = n; show(n); host.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); });
         grid.append(b);
       }
@@ -241,10 +237,8 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
   }
   function show(n) {
     const a = history[n];
-    const hidden = n > todayIdx && !spoilers;
     detail.innerHTML = '';
-    const word = el('span', { class: `chip g ${hidden ? 'spoiler' : ''}`, style: { fontSize: '1.1rem' }, text: answers[a], title: hidden ? 'Tap to reveal' : '' });
-    if (hidden) word.addEventListener('click', () => word.classList.add('revealed'));
+    const word = el('span', { class: 'chip g', style: { fontSize: '1.1rem' }, text: answers[a] });
     const again = repeatOf(n);
     detail.append(
       el('b', { text: dateOf(n).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) }),
@@ -254,7 +248,6 @@ export function calendar(host, modeHost, detail, spoilerBox, words, S, A) {
     );
   }
   modeHost.append(segmented([['difficulty', 'Bot difficulty'], ['hard', 'Hard mode'], ['scrabble', 'Scrabble score'], ['source', 'Who picked it'], ['repeats', 'Repeated letters']], mode, (v) => { mode = v; render(); }, 'Colour days by'));
-  spoilerBox.addEventListener('change', () => { spoilers = spoilerBox.checked; render(); if (selected !== null) show(selected); });
   render();
   if (history.length) {
     detail.innerHTML = '';

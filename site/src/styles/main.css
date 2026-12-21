@@ -293,8 +293,6 @@ table.data tr.me td { background: color-mix(in srgb, var(--accent) 15%, transpar
 .cal-days button { width: 0.72rem; height: 0.72rem; border: 0; padding: 0; border-radius: 2px; cursor: pointer; }
 .cal-days button.today { outline: 2px solid var(--text); outline-offset: 1px; }
 .cal-days button:hover, .cal-days button[aria-pressed='true'] { outline: 2px solid var(--accent-2); }
-.spoiler { filter: blur(6px); cursor: pointer; transition: filter 0.2s; }
-.spoiler.revealed { filter: none; }
 
 footer.site { border-top: 1px solid var(--line); padding: 2rem clamp(0.8rem, 3vw, 2rem); color: var(--faint); font-size: 0.88rem; max-width: 1240px; margin: 0 auto; }
 

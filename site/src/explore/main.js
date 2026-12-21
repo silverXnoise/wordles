@@ -171,7 +171,7 @@ lazy('strategy-chart', () => C.strategyBars(S, $('strategy-chart')));
 }
 
 // Chapter 11
-lazy('calendar', () => calendar($('calendar'), $('cal-mode'), $('cal-detail'), $('spoilers'), words, S, A));
+lazy('calendar', () => calendar($('calendar'), $('cal-mode'), $('cal-detail'), words, S, A));
 
 // Chapter 12
 facts($('facts'), A, S, words);

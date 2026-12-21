@@ -94,13 +94,6 @@ def scheduled_count(answers: list[str]) -> int:
     return min(ORIGINAL_SCHEDULE, len(answers))
 
 
-def puzzle_date(index: int) -> date:
-    """The date the original schedule set for answer ``index``."""
-    if not 0 <= index < ORIGINAL_SCHEDULE:
-        raise ValueError(f"answer {index} is not part of the original schedule")
-    return EPOCH + timedelta(days=index)
-
-
 def score(guess: str, answer: str) -> int:
     """Wordle feedback for ``guess`` against ``answer`` as a base-3 integer.
 
