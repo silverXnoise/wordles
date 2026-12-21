@@ -42,6 +42,10 @@ import { wordles, nonwordles } from "wordles";
 const combined = [...wordles, ...nonwordles].sort();
 ```
 
+## Keeping the lists current
+
+A scheduled GitHub Actions workflow (`.github/workflows/update-history.yml`) runs twice a day. It adds each new day's answer to `history.json` on the `data-analysis` branch, which drives the website's calendar, and redeploys the site. A day is added only when at least two of the archives credited in [CREDITS.md](CREDITS.md) agree on its word, and never ahead of today's date in New York. When the NYT uses a word for the first time that isn't in `wordles.json`, the workflow appends it to `wordles.json` and removes it from `nonwordles.json`, on both `data-analysis` and `main`. If the archives disagree, or the history falls more than three days behind, the run fails so that someone can look. The logic is in `scripts/update_history.py`, with tests beside it.
+
 ## Contributing
 
 From [The New York Times FAQ](https://help.nytimes.com/hc/en-us/articles/360029050872-Word-Games-and-Logic-Puzzles):
