@@ -60,7 +60,7 @@ This package is provided without claims of authorship or warranty of any kind. T
 
 ## Data analysis and interactive site (`data-analysis` branch)
 
-This branch adds an analysis of both word lists and a browser-based exploration of it, published at **https://silverXnoise.github.io/wordles/**.
+This branch adds an analysis of both word lists and a browser-based exploration of it, published at **https://wordle.foldingtable.games/**.
 
 | Path | What it is |
 |---|---|
@@ -83,11 +83,11 @@ This branch adds an analysis of both word lists and a browser-based exploration 
 4. Then use the services:
 
    ```powershell
-   docker compose up site              # live site at http://localhost:5173/wordles/ (Ctrl+C to stop)
+   docker compose up site              # live site at http://localhost:5173/ (Ctrl+C to stop)
    docker compose run --rm analysis    # rerun the analysis and regenerate the site data
    docker compose run --rm test        # Python and JavaScript tests
    docker compose run --rm build       # production build into site\dist
-   docker compose up preview           # serve the production build at http://localhost:4173/wordles/
+   docker compose up preview           # serve the production build at http://localhost:4173/
    docker compose run --rm dev         # a bash shell with python, numpy, node and npm
    docker compose up notebooks         # JupyterLab with the workspace notebooks at http://127.0.0.1:8888 (larger image)
    docker compose run --rm octave      # Octave with the workspace scripts (same larger image)

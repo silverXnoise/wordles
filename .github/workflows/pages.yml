@@ -1,5 +1,5 @@
 # Build the Wordle website and publish it to GitHub Pages at
-# https://silverxnoise.github.io/wordles/
+# https://wordle.foldingtable.games/ (the custom domain set in Settings > Pages)
 #
 # The analysis data the site uses (site/public/data/*.json) is committed to
 # the repository. It is only regenerated, in its own job, when the word lists,
@@ -140,7 +140,7 @@ jobs:
           npm test
           npm run build
         env:
-          BASE_PATH: /wordles/
+          BASE_PATH: /
 
       - uses: actions/configure-pages@v5
 
