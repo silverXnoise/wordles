@@ -210,17 +210,29 @@ export function calendar(host, modeHost, detail, words, S, A) {
       if (!byYear.has(y)) byYear.set(y, []);
       byYear.get(y).push([n, d]);
     });
+    // Each year is a grid of weeks (columns) by weekdays (rows). Every square is
+    // placed explicitly twice: --c/--r for one row of weeks, and --c2/--r2 for
+    // narrow screens, where the year is split into two halves stacked one above
+    // the other so it fits a phone without scrolling.
+    let cols = 0;
+    for (const days of byYear.values()) cols = Math.max(cols, Math.ceil((days[0][1].getUTCDay() + days.length) / 7));
+    const half = Math.ceil(cols / 2);
+    host.style.setProperty('--cols', cols);
+    host.style.setProperty('--half', half);
     for (const [y, days] of byYear) {
       const grid = el('div', { class: 'cal-days', role: 'group', 'aria-label': String(y) });
-      // pad to weekday of first day
       const pad = days[0][1].getUTCDay();
-      for (let k = 0; k < pad; k++) grid.append(el('span'));
-      for (const [n, d] of days) {
+      days.forEach(([n, d], i) => {
+        const week = Math.floor((pad + i) / 7);
+        const day = (pad + i) % 7;
+        const second = week >= half;
+        const place = { '--c': week + 1, '--r': day + 1, '--c2': (second ? week - half : week) + 1, '--r2': day + 1 + (second ? 8 : 0) };
         const label = `${d.toISOString().slice(0, 10)}, Wordle #${n}: ${answers[history[n]]}`;
         const b = el('button', { type: 'button', 'aria-label': label, title: label, class: n === latest ? 'today' : '', 'aria-pressed': String(selected === n), style: { background: colorFor(n) } });
+        for (const [k, v] of Object.entries(place)) b.style.setProperty(k, v);
         b.addEventListener('click', () => { selected = n; show(n); host.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); });
         grid.append(b);
-      }
+      });
       host.append(el('div', { class: 'cal-year' }, el('span', { class: 'y', text: y }), grid));
     }
     const legend = {
