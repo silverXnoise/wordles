@@ -2,9 +2,9 @@
 #
 #   docker compose run --rm analysis   # regenerate site/public/data and analysis/REPORT.md
 #   docker compose run --rm test       # run the Python and JavaScript tests
-#   docker compose up site             # live site at http://localhost:5173/wordles/
+#   docker compose up site             # live site at http://localhost:5173/
 #   docker compose run --rm build      # production build into site/dist
-#   docker compose up preview          # serve site/dist at http://localhost:4173/wordles/
+#   docker compose up preview          # serve site/dist at http://localhost:4173/
 #   docker compose run --rm dev        # a shell with Python, numpy, Node and npm
 #   docker compose up notebooks        # JupyterLab with the workspace notebooks at http://localhost:8888
 #   docker compose run --rm octave     # Octave with the workspace scripts

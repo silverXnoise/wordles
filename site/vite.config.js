@@ -1,10 +1,11 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// The site is served from https://silverXnoise.github.io/wordles/, so every
-// asset URL is prefixed with /wordles/. Override with BASE_PATH if needed.
+// The site is served from the root of its own domain,
+// https://wordle.foldingtable.games/. Set BASE_PATH to serve it from a
+// subfolder instead (for example /wordles/).
 export default defineConfig({
-  base: process.env.BASE_PATH || '/wordles/',
+  base: process.env.BASE_PATH || '/',
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
