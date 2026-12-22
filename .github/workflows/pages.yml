@@ -3,8 +3,9 @@
 #
 # The analysis data the site uses (site/public/data/*.json) is committed to
 # the repository. It is only regenerated, in its own job, when the word lists,
-# the answer history or the analysis code change. Every other push builds the site from the
-# committed data. Run the workflow by hand with "Regenerate the analysis
+# the answer history or the analysis code change, or when the committed data
+# covers fewer days than history.json. Every other push builds the site from
+# the committed data. Run the workflow by hand with "Regenerate the analysis
 # data" ticked to force a rebuild of the data.
 #
 # One-time repository settings (done by the repository owner):
@@ -68,6 +69,16 @@ jobs:
             data=true
           else
             data=false
+          fi
+          # The daily history job adds days to history.json and redeploys with
+          # fresh data, but that data is not committed. Without this check, the
+          # next push would deploy the older committed data and drop those days.
+          if [ "$data" != "true" ]; then
+            behind=$(python3 -c 'import json; h = json.load(open("history.json")); w = json.load(open("site/public/data/words.json")); print("true" if len(w.get("history", [])) != len(h) else "false")')
+            if [ "$behind" = "true" ]; then
+              echo "The committed site data is behind history.json."
+              data=true
+            fi
           fi
           echo "data=${data:-false}" >> "$GITHUB_OUTPUT"
           echo "Regenerate analysis data: ${data:-false}"
